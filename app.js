@@ -132,11 +132,21 @@ const otherPlace = t => { const m = t.replace(/\bfrom\s+(new\s+)?\w+/gi, '').mat
 
 /* ---------- Myra: conversation ---------- */
 let timers = [];
+let resizing;
 function show(html, wide) {
   timers.forEach(clearTimeout); timers = [];
+  const was = dlg.open && dlg.getBoundingClientRect();
+  if (resizing) resizing.cancel();
   dlg.classList.toggle('wide', !!wide);
   stage.innerHTML = html; stage.scrollTop = 0;
   $('#restart').hidden = view === 'start';
+  // The pop-up fits its content, so ease between heights instead of jumping.
+  // The map and the last screen measure themselves, so they need the final size at once.
+  if (!was || wide || $('.finish') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const now = dlg.getBoundingClientRect();
+  if (Math.abs(now.height - was.height) < 2 || Math.abs(now.width - was.width) > 2) return;
+  resizing = dlg.animate([{ height: was.height + 'px' }, { height: now.height + 'px' }], { duration: 220, easing: 'ease-out' });
+  resizing.onfinish = () => { if (view === 'chat') stage.scrollTop = stage.scrollHeight; };
 }
 // Closing keeps the conversation, so people can pick up where they stopped.
 function openMyra(place) {

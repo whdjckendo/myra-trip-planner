@@ -195,3 +195,16 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(hover:hover){.fan:hover{--spread:1.3}}.fan:active{--spread:.7}
 @media(max-width:700px){.fan{width:180px;height:78px;margin:56px 0 28px}.finish .step h1{font-size:32px;line-height:38px}}
 .finish h1,.finish .lead,.finish .link{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff,0 0 7px #fff,0 0 9px #fff}
+
+/* Compact pop-up: as big as its content, up to the screen height */
+dialog:not(.wide){width:min(800px,100vw - 48px);height:fit-content;max-height:min(840px,100dvh - 48px)}
+#stage{flex:1 1 auto}.dlg-head{padding-block:8px}
+.step{width:calc(100% - 48px);gap:20px;padding-block:24px}.step .first{margin-top:14px}.tasks{gap:12px}.task .top{height:96px}.task b{font-size:16px;line-height:20px}.task b,.task span{padding-inline:12px}
+.hero-row{gap:24px}.hero-row>.art{width:180px;height:122px}
+.chat{width:calc(100% - 48px)}.thread{gap:10px;padding-block:16px 12px}.reply{gap:12px}.chat .reply img{width:32px;height:36px}.chat .reply p{padding-top:6px}
+.mine{padding:6px 14px}.turn,.places{margin-left:44px}.turn{padding:14px 16px;gap:10px}.fork{padding-top:12px;margin-top:2px}.composer{padding-bottom:16px}.composer .prompt{padding:8px 14px;gap:2px}
+.turn .pics .chip{flex:1;width:auto}.turn .pics .art{height:104px}
+.finish{min-height:min(600px,100dvh - 110px)}.finish .step{gap:24px}
+@media(max-width:700px){dialog:not(.wide){width:100vw;max-width:none;max-height:calc(100dvh - 24px);margin:auto 0 0;border-radius:16px 16px 0 0}.step,.chat{width:calc(100% - 32px)}.step{gap:16px;padding-block:16px}.task .top{height:80px}.turn,.places{margin-left:0}.turn{padding:14px}.turn .pics .art{height:92px}.signin{padding:16px;gap:16px}}
+.signin h2{text-wrap:balance}
+@media(min-width:701px){.step:has(.work){display:grid;grid-template-columns:260px 1fr;column-gap:28px;align-content:center;align-items:start;min-height:0}.step:has(.work) .pack{grid-row:1/3;width:100%;height:100%}}
