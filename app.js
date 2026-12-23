@@ -321,7 +321,7 @@ let focusItem = null;
 
 function start(place) {
   lastLean = 50; A = place ? { place } : {}; A.oneWay = $('[data-trip=one]').getAttribute('aria-pressed') === 'true'; log = []; current = null; built = false; extra = false; focusItem = null; P.c = {}; P.adds = {}; view = 'start';
-  S.text = ''; S.photo = null; S.gated = false;
+  S.text = ''; S.photo = null; S.gated = false; down.clear();
   const last = loadLast();
   show(`<div class="step"><div class="hero-row"><div><h1>${place ? `Plan your ${place} trip with Myra` : 'Where are you going?'}</h1><p class="lead">${place ? 'Answer a few quick questions, or describe the whole trip in your own words.' : 'Pick a place, or describe the whole trip in your own words.'}</p>
     <div class="chips first">${place ? '<button class="chip main" data-go="ask">Answer quick questions</button>' : '<button class="chip main" data-go="Rishikesh">Rishikesh</button><button class="chip" data-go="suggest">Suggest places</button>'}
@@ -483,13 +483,16 @@ function itinerary() {
   $('#skip').onclick = working;
 }
 
+// Loading takes about 4 seconds. Add ?load=9 to the address to see a 9 second wait.
+const LOAD = Math.min(30, +new URLSearchParams(location.search).get('load') || 3.6) * 1000, FACT_AFTER = 7000;
 function working() {
   view = 'working';
   const l = limit(), steps = ['Comparing 4 ways to get there from Delhi', days() > 1 ? 'Checking stays rated safe by people' : A.oneWay ? 'Checking it all fits in one day' : 'Checking you can get back the same day', cafe() ? 'Placing The Arches Cafe on your route' : 'Grouping places that are close together', l === null ? 'Adding up what everything costs' : `Fitting everything under ${rs(l)}`];
-  show(`<div class="step">${art('suitcase', 'pack')}<div><h1>Planning your trip</h1><p class="lead">Did you know that India has around 45 UNESCO World Heritage Sites?</p></div>
+  show(`<div class="step">${packHTML()}<div><h1>Planning your trip</h1><p class="lead fact">Did you know that India has around 45 UNESCO World Heritage Sites?</p></div>
     <ul class="work" aria-live="polite">${steps.map(s => `<li><span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span><p>${s}</p></li>`).join('')}</ul></div>`);
-  const li = $$('.work li'); li[0].className = 'now';
-  li.forEach((x, i) => timers.push(setTimeout(() => { x.className = 'done'; progress((i + 1) / li.length); if (li[i + 1]) li[i + 1].className = 'now'; else timers.push(setTimeout(firstPlan, 300)); }, 900 * (i + 1))));
+  const li = $$('.work li'); li[0].className = 'now'; packSuitcase(LOAD);
+  timers.push(setTimeout(() => $('.fact').classList.add('on'), FACT_AFTER)); // only a long wait needs something to read
+  li.forEach((x, i) => timers.push(setTimeout(() => { x.className = 'done'; progress((i + 1) / li.length); if (li[i + 1]) li[i + 1].className = 'now'; else timers.push(setTimeout(firstPlan, 300)); }, LOAD / li.length * (i + 1))));
 }
 
 /* ---------- The last itinerary, kept in this browser only ---------- */
@@ -603,7 +606,7 @@ function render() {
   const name = n === 1 ? 'day trip' : n === 3 && dayName(startDay(3)) === 'Friday' ? 'weekend' : n === 4 && startDay(4) === USUAL[4] ? 'Christmas trip' : `${n} days`;
   const party = isGroup() ? ` For ${A.type === 'partner' ? 'you and your partner' : `${A.size || 'a group'}${A.type ? ' ' + (A.size ? 'of you, with ' : 'of ') + A.type : A.size ? ' of you' : ''}`}. Prices are per person.` : '';
   const q = left(false)[0] || left(true)[0], count = left(false).length + left(true).length;
-  show(`<div class="plan"><section class="side" aria-label="Your plan"><div><h1>Your ${name} for ${rs(t)}</h1><p class="lead">${cafe() ? 'Built around The Arches Cafe, ' : 'Rishikesh, '}${kind}.${party}</p></div>
+  show(`<div class="plan"><section class="map" aria-label="Map of the trip">${mapHTML(cafe())}</section><section class="side" aria-label="Your plan"><div><h1>Your ${name} for ${rs(t)}</h1><p class="lead">${cafe() ? 'Built around The Arches Cafe, ' : 'Rishikesh, '}${kind}.${party}</p></div>
     ${q ? `<section class="better" aria-label="Improve this plan"><p class="count">Get a closer match: ${count} ${count === 1 ? 'question' : 'questions'} left</p>${optionsHTML(q)}${!A.who ? '<p>I’ve assumed you’re going solo.</p>' : ''}</section>` : ''}
     <div><b>Compare plans</b><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></div>
     <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span>${rs(cost(k, P.c[k]))}</span></div><div><span>${whyOf(k)}</span><button class="link" data-open="${k}" aria-expanded="${P.open === k}" aria-label="${DATA[k].act}: ${o.n}">${P.open === k ? 'Done' : DATA[k].act}</button></div>
@@ -613,8 +616,7 @@ function render() {
       <div class="${room < 0 ? 'over' : ''}"><div class="tot"><span>Total</span><span>${rs(t)}</span></div>${l === null ? '' : `<div class="bar"><i style="width:${Math.min(100, t / l * 100)}%"></i></div>`}
       <p>${l === null ? 'No upper limit set' : room < 0 ? `${rs(-room)} over your ${rs(l)} limit` : `${rs(room)} left from your ${rs(l)} limit`}</p></div>
       <button class="btn" id="review">Review and book</button>
-      <form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form></div></section>
-    <section class="map" aria-label="Map of the trip">${mapHTML(cafe())}</section></div>`);
+      <form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form></div></section></div>`);
   $('.side').scrollTop = scroll; fitMap(); paintDay(); wireOptions();
   $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
   $$('[data-plan]').forEach(b => b.onclick = () => { P.open = null; choose(all[b.dataset.plan].c); focusOn(`[data-plan=${b.dataset.plan}]`); });

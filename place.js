@@ -103,14 +103,16 @@ function openPlace(k, j, kind = null) {
   if (r) paintOpts(r);
 }
 
+// A dashed route that draws itself and ends in a cross. Each use needs its own id.
+const deadEnd = id => `<svg viewBox="0 0 220 108" aria-hidden="true"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="108"><path class="reveal" d="M4 100C50 90 92 74 84 40C78 12 40-4 22 16C4 40 40 74 76 84C116 96 160 88 192 64"/></mask></defs><path mask="url(#${id})" stroke-dasharray="6 5" d="M4 100C50 90 92 74 84 40C78 12 40-4 22 16C4 40 40 74 76 84C116 96 160 88 192 64"/><path class="cross" d="M176 48l32 32M208 48l-32 32"/></svg>`;
 function paintOpts(r) {
   const has = P.adds[r.key], box = $('#opts');
   const tick = (label, attr = '') => `<button class="tick" ${attr} aria-label="${label}" title="${label}">${TICK}</button>`;
   box.innerHTML = `<div class="kinds" role="group" aria-label="Ways to travel">${Object.entries(KINDS).map(([k, v]) => `<button class="kind" data-kind="${k}" aria-pressed="${X.kind === k}"><span>${art(v[1])}${has && has.kind === k ? `<i class="tick">${TICK}</i>` : ''}</span><b>${v[0]}</b></button>`).join('')}</div>
-    <div class="found" aria-live="polite">${X.kind === 'cab' ? `<div class="oops"><svg viewBox="0 0 220 108" aria-hidden="true"><defs><mask id="drawn" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="108"><path class="reveal" d="M4 100C50 90 92 74 84 40C78 12 40-4 22 16C4 40 40 74 76 84C116 96 160 88 192 64"/></mask></defs><path mask="url(#drawn)" stroke-dasharray="6 5" d="M4 100C50 90 92 74 84 40C78 12 40-4 22 16C4 40 40 74 76 84C116 96 160 88 192 64"/><path class="cross" d="M176 48l32 32M208 48l-32 32"/></svg>
+    <div class="found" aria-live="polite">${X.kind === 'cab' ? `<div class="oops">${deadEnd('drawn')}
         <p>Oops! Could not find cab options. Look for <button class="link" data-kind="bus">bus instead</button>?</p></div>`
       : X.kind ? services(X.kind, r).map(s => { const on = has && has.kind === s.kind && has.i === s.i;
-        return `<div class="svc ${on ? 'on' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}"><b>${s.name}</b><span>${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
+        return `<div class="svc ${on ? 'on' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}"><b>${s.name}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
   $$('[data-kind]', box).forEach(b => b.onclick = () => { X.kind = b.dataset.kind; paintOpts(r); focusOn(`.kind[data-kind=${X.kind}]`); });
   $$('[data-go]', box).forEach(b => b.onclick = () => openService(r, services(X.kind, r)[b.dataset.go]));
   wireCalls(box);
@@ -129,6 +131,9 @@ function wireCalls(root) {
 
 /* ---------- The service's own page, outside Myra ---------- */
 let shown = null, after = null;
+// Ganga Valley Bus stands in for a service that has run out. That shows once someone tries to add it.
+const FULL = 'Ganga Valley Bus', down = new Set();
+const isDown = (r, s) => down.has(`${r.key} ${s.name}`);
 const page = $('#service'), home = $('main'), navs = $$('.site-header nav .nav-link'), navFirst = navs[0];
 function openService(r, s) {
   shown = { r, s }; dlg.close(); paintService();
@@ -145,12 +150,13 @@ function paintService() {
       <section class="sv-card sv-head">${art(s.kind === 'bus' ? 'bus' : 'scooter')}<div><h2>${s.what}</h2><p><b class="rate">${s.rate} out of 5</b> Sample rating</p>
         ${bus ? `<ol class="sv-time"><li><b>${clock(s.dep)}</b>${placeName(r.from)}</li><li class="dur">${s.ride} min</li><li><b>${clock(s.arr)}</b>${placeName(r.to)}</li></ol>` : `<ol class="sv-time"><li><b>${clock(s.dep)}</b>Pick up near ${placeName(r.from)}</li><li class="dur">1 day</li><li><b>8:00 pm</b>Return</li></ol>`}</div></section>
       <section class="sv-card"><h2>Good to know</h2><dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl></section></div>
-    <aside class="sv-card sv-buy"><p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${on ? 'This is in your itinerary.' : has ? 'This replaces the service you added for this ride.' : share ? `Replaces the ${rs(share)} cab in your plan.` : 'Added to your trip total.'}</p>
+    <aside class="sv-card sv-buy">${!on && isDown(r, s) ? `<div class="oops" role="alert">${deadEnd('drawnOut')}<p tabindex="-1">Sorry, the service is unavailable.</p></div>
+      <button class="btn" id="svMore">See more options on Myra</button>` : `<p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${on ? 'This is in your itinerary.' : has ? 'This replaces the service you added for this ride.' : share ? `Replaces the ${rs(share)} cab in your plan.` : 'Added to your trip total.'}</p>
       <button class="btn" id="svAdd">${on ? 'Remove from itinerary' : 'Add to itinerary'}</button><button class="btn quiet" id="svMore">See more options on Myra</button>
-      <button class="call" data-call="${s.name}">${CALL}<span>Call</span></button></aside></div>`;
+      <button class="call" data-call="${s.name}">${CALL}<span>Call</span></button>`}</aside></div>`;
   const leave = what => () => { after = what; history.back(); };
   $('#svBack').onclick = $('#svMore').onclick = leave('more');
-  $('#svAdd').onclick = leave(on ? 'remove' : 'add');
+  if ($('#svAdd')) $('#svAdd').onclick = !on && s.name === FULL ? () => { down.add(`${r.key} ${s.name}`); paintService(); $('.oops p', page).focus({ preventScroll: true }); } : leave(on ? 'remove' : 'add');
   wireCalls(page);
 }
 // Leaving the page, by a button or the browser's Back, returns to where the traveller was in Myra.
