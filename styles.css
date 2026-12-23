@@ -76,7 +76,9 @@ dialog{background:none}.dlg-box{background:#fff}
 dialog::before{content:"";position:absolute;inset:-4px;z-index:-1;border-radius:24px;background:conic-gradient(from var(--turn),#8cc4ff,#fff 8%,#065af3 16%,#8cc4ff 30% 50%,#fff 58%,#065af3 66%,#8cc4ff 80%);animation:shimmer 6s linear infinite}
 @keyframes shimmer{to{--turn:360deg}}
 #progress{position:relative;flex:none;height:42px;pointer-events:none}.trail{position:absolute;inset:0;width:100%;height:100%}.trail path{stroke:var(--action);stroke-width:1.5;stroke-dasharray:5 5;stroke-linecap:butt}
-.plane{position:absolute;left:0;top:0;transform-origin:30% 80%;stroke:none}.plane .body{fill:var(--action)}.plane .tail{fill:#eb2026}.plane .wing{fill:#8cc4ff}.plane .glass{fill:#fff}.plane path[stroke-dasharray]{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:butt}.wheels{fill:#4a4a4a;stroke:#4a4a4a;stroke-width:1}
+.plane{position:absolute;left:0;top:0;transform-origin:50% 48.5%;overflow:visible}.plane .body{fill:#fff;stroke:#22384f;stroke-width:3.2}.plane .line{stroke:#22384f;stroke-width:3.2}.plane .wing{fill:#008cff;stroke:#008cff;stroke-width:1}.plane .tail{fill:#22384f;stroke:#22384f;stroke-width:1}.plane .shade{stroke:#d8d8d8;stroke-width:12}
+#progress.gone .trail,#progress.gone .plane{visibility:hidden}
+#flyer{position:absolute;inset:0;pointer-events:none;z-index:2}#flyer>svg:first-child{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#flyer>svg:first-child path{fill:#8cc4ff;stroke:none;opacity:.6}
 img[src$="myra.svg"]{animation:breathe 3.6s ease-in-out var(--breath,0ms) infinite}
 @keyframes breathe{0%,100%{transform:scale(.94)}50%{transform:scale(1.08)}}
 dialog::backdrop{background:rgb(0 0 0/.6)}

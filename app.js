@@ -178,22 +178,62 @@ $('#goBack').onclick = goBack;
 function progress(extraPart = 0) {
   const asked = Object.keys(QS).filter(k => !QS[k].extra && applies(k)).length;
   const v = Math.round({ start: 4, chat: built ? 78 : 8 + 50 * (1 - left(false).length / asked), gate: 62, working: 64 + extraPart * 14, plan: 80, review: 92, finish: 100 }[view]);
-  $('#progress').setAttribute('aria-valuenow', v); flyTo(v);
+  $('#progress').setAttribute('aria-valuenow', v); view === 'finish' ? swoosh() : flyTo(v);
 }
 // A small plane pulls a dashed line along the bottom. It stays on the ground until 75%, then takes off.
 let flown = 0, flight;
+function planeAt(v) {
+  const w = $('#progress').clientWidth, up = Math.max(0, (v - 75) / 25);
+  return [64 + (w - 128) * v / 100, 31 - 17 * up ** 1.4, up];
+}
 function paintPlane() {
-  const w = $('#progress').clientWidth, ground = 35, climb = 20;
-  const at = v => { const up = Math.max(0, (v - 75) / 25); return [44 + (w - 120) * v / 100, ground - climb * up ** 1.4, up]; };
-  const [x, y, up] = at(flown), line = [at(0), at(Math.min(flown, 75))];
-  for (let v = 76; v < flown; v++) line.push(at(v));
-  if (up) line.push([x, y]);
+  const [x, y, up] = planeAt(flown), line = [[44, 31]], end = x - 17;
+  for (let v = 0; v <= flown; v++) { const p = planeAt(v); if (p[0] - 17 > 44 && p[0] - 17 < end) line.push([p[0] - 17, p[1]]); }
+  line.push([end, y]);
   $('#progress .trail path').setAttribute('d', 'M' + line.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'));
-  $('#progress .plane').style.transform = `translate(${x}px,${y - 17}px) rotate(${-13 * Math.min(1, up * 3)}deg)`;
-  $('#progress .wheels').style.opacity = 1 - Math.min(1, up * 3);
+  const lift = Math.min(1, up * 3);
+  $('#progress .plane').style.transform = `translate(${x - 20}px,${y - 17.8}px) rotate(${-18 * lift}deg)`;
+  $('#progress .shade').style.opacity = 1 - lift;
+}
+// Once booked, the plane leaves the line, loops around the tickets and flies out past the right edge.
+// Points are fractions of the pop-up's width and height.
+const LOOP = [[.932, .938], [.941, .88], [.941, .73], [.93, .616], [.884, .479], [.791, .365], [.706, .317], [.588, .283], [.477, .265], [.381, .285], [.288, .348], [.237, .411], [.211, .491], [.206, .582], [.24, .662], [.292, .713], [.373, .748], [.44, .744], [.499, .693], [.625, .559], [.791, .365], [.884, .272], [1.041, .168], [1.25, .07]];
+function swoosh() {
+  cancelAnimationFrame(flight);
+  const strip = $('#progress'), box = $('#flyer'), w = dlg.offsetWidth, h = dlg.offsetHeight;
+  strip.classList.add('gone'); box.innerHTML = '';
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { flown = 92; return; }
+  const [sx, sy] = planeAt(flown), pts = [[sx, h - strip.offsetHeight + sy - 4], ...LOOP.map(p => [p[0] * w, p[1] * h])];
+  // A smooth curve through every point
+  let d = `M${pts[0]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, b, c, e] = [pts[i - 1] || pts[i], pts[i], pts[i + 1], pts[i + 2] || pts[i + 1]];
+    d += `C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6} ${c[1] - (e[1] - b[1]) / 6} ${c[0]} ${c[1]}`;
+  }
+  const NS = 'http://www.w3.org/2000/svg', route = document.createElementNS(NS, 'path'); route.setAttribute('d', d);
+  const wake = document.createElementNS(NS, 'svg'), air = document.createElementNS(NS, 'path'), plane = $('.plane', strip).cloneNode(true);
+  wake.append(air); box.append(wake, plane); $('.shade', plane).remove();
+  const len = route.getTotalLength(), at = s => route.getPointAtLength(Math.max(0, Math.min(len, s))), t0 = performance.now(), TIME = 2900;
+  const tick = now => {
+    if (view !== 'finish' || !dlg.open) { box.innerHTML = ''; return; }
+    const t = Math.min(1, Math.max(0, now - t0) / TIME), s = len * t ** 1.45, size = 1 + 1.3 * Math.min(1, t * 2.2);
+    const p = at(s), a = at(s - 5), b = at(s + 5), turn = Math.atan2(b.y - a.y, b.x - a.x);
+    plane.style.transform = `translate(${p.x - 20}px,${p.y - 13.3}px) rotate(${turn}rad) scale(${size})`;
+    // The air behind it: a soft streak that is widest at the plane and longer the faster it goes
+    const long = Math.min(s, 60 + 330 * t), left = [], right = [];
+    for (let i = 0; i <= 24; i++) {
+      const q = s - 12 * size - (long - 12) * i / 24; if (q < 0) break;
+      const m = at(q), n = at(q + 2), k = Math.atan2(n.y - m.y, n.x - m.x), wide = 4.5 * size * (1 - i / 24) ** 1.3;
+      left.push([m.x - Math.sin(k) * wide, m.y + Math.cos(k) * wide]); right.unshift([m.x + Math.sin(k) * wide, m.y - Math.cos(k) * wide]);
+    }
+    air.setAttribute('d', left.length > 1 ? 'M' + [...left, ...right].map(o => o[0].toFixed(1) + ' ' + o[1].toFixed(1)).join('L') + 'z' : '');
+    if (t < 1) flight = requestAnimationFrame(tick); else { box.innerHTML = ''; flown = 92; }
+  };
+  flight = requestAnimationFrame(tick);
 }
 function flyTo(v) {
   cancelAnimationFrame(flight);
+  $('#flyer').innerHTML = ''; $('#progress').classList.remove('gone');
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) { flown = v; return paintPlane(); }
   const from = flown, t0 = performance.now();
   const tick = now => {
@@ -738,7 +778,7 @@ function celebrate() {
   cv.width = w * dpr; cv.height = h * dpr;
   const R = (a, b) => a + Math.random() * (b - a), colours = ['#0f7bff', '#ff5310', '#eb2026', '#ffd08a', '#8fc7ad'];
   const reach = Math.min(w * .46, 560), small = w < 700;
-  const bits = Array.from({ length: small ? 46 : 84 }, (_, i) => {
+  const bits = Array.from({ length: small ? 34 : 63 }, (_, i) => {
     const side = R(-1, 1), ribbon = i % 5 < 2;
     return { ribbon, dx: side * reach, dy: h * R(.35, 1) * (1 - Math.abs(side) * .25), wait: R(0, 420), life: R(1700, 2700),
       colour: colours[Math.floor(R(0, colours.length))], turn: R(-1, 1), size: ribbon ? R(52, 96) * (small ? .75 : 1) : R(7, 17), phase: R(0, 6.3) };
