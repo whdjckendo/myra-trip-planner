@@ -497,3 +497,10 @@ dialog{color:var(--text)}
 #fullMyra .shrink,.full #fullMyra .grow{display:none}.full #fullMyra .shrink{display:inline}
 #myra.full{width:calc(100vw - 8px);height:calc(100dvh - 8px);border-radius:0}#myra.full::before{border-radius:0}#myra.full .dlg-box{border-radius:0}
 #pair .away{position:absolute;visibility:hidden}#pair.solo .pair-in{grid-template-columns:1fr;grid-auto-rows:auto;padding:0;overflow:hidden}
+/* The itinerary PDF in the chat */
+.wa-file{display:flex;align-items:center;gap:12px;width:100%;text-align:left}.wa-file svg{flex:none}.wa-file span{min-width:0}.wa-file b{display:block;font-size:16px;line-height:21px;font-weight:600}.wa-file small{display:block;font-size:13px;line-height:18px;color:#5e6367}
+.bub .wa-file{width:calc(100% + 16px);margin:0 -8px 4px;padding:10px;border-radius:4px 12px 8px 8px;background:#f3f4f5}.bub .wa-file:hover{background:#e9ebec}
+.wa-two{display:flex;width:calc(100% + 24px);margin:6px -12px -6px;border-top:1px solid #e6e6e6}.wa-two .wa-act{flex:1;width:auto;margin:0;border:0}.wa-two .wa-act+.wa-act{border-left:1px solid #e6e6e6}
+.wa-sheet header [data-act]{color:#0f7a41}
+.wa-fwd{inset:auto 0 0}.wa-fwd>.wa-file{margin:0 16px;width:auto;padding:12px;border-radius:12px;background:#f3f4f5}.wa-fwd ul{list-style:none;margin:8px 0 0;padding:0}.wa-fwd li button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 20px;text-align:left}.wa-fwd li button:hover{background:#f6f6f6}.wa-fwd i{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:18px;font-weight:600}.wa-fwd li b{display:block;font-size:16px;font-weight:600}.wa-fwd li small{display:block;font-size:13px;line-height:18px;color:#5e6367}
+.wa-chat .wa-date{text-align:center;text-wrap:balance}

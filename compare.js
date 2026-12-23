@@ -20,7 +20,7 @@ const frames = () => $$('iframe', pair);
 function comparePair() {
   if (pair) return;
   const now = tripState(); let ready = 0;
-  document.body.insertAdjacentHTML('beforeend', '<dialog id="pair" aria-label="Compare two trips"><div class="pair-in"><div><iframe src="?pane=1" title="Trip 1"></iframe></div><div><iframe src="?pane=2" title="Trip 2"></iframe></div></div></dialog>');
+  document.body.insertAdjacentHTML('beforeend', '<dialog id="pair" aria-label="Compare two trips"><div class="pair-in"><div><iframe src="?pane=1&t=' + Date.now() + '" title="Trip 1"></iframe></div><div><iframe src="?pane=2&t=' + Date.now() + '" title="Trip 2"></iframe></div></div></dialog>');
   pair = $('#pair'); pair.addEventListener('cancel', e => e.preventDefault());
   // The current pop-up stays in view until both new ones are ready.
   frames().forEach((f, i) => f.addEventListener('load', () => {
