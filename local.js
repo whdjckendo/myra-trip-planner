@@ -103,14 +103,14 @@ function growMap() {
   const was = $('.near'), w = was.clientWidth, full = document.createElement('section');
   small = was; full.className = `map ${X.sat ? 'sat' : ''}`; full.setAttribute('aria-label', 'Map of the whole trip');
   full.innerHTML = mapHTML(snap()); full.append($('.maptype', was)); full.insertAdjacentHTML('beforeend', sizeBtn(true));
-  was.replaceWith(full); $('.place').classList.add('big'); P.day = null;
+  was.replaceWith(full); $('.place').classList.add('big');
   $$(`.tag[data-stop="${X.day} ${X.j}"]`).forEach(b => b.setAttribute('aria-current', 'true'));
   fitMap(); wireDays(); wireSat(); $('.mapsize').onclick = closeMap; focusOn('.mapsize');
   if (matchMedia('(min-width:1001px)').matches) wipe(full.clientWidth - w);
 }
 function closeMap() {
   const full = $('.map'); small.append($('.maptype', full)); small.classList.toggle('sat', X.sat);
-  full.replaceWith(small); $('.place').classList.remove('big'); P.day = null; fitMap(); focusOn('.mapsize');
+  full.replaceWith(small); $('.place').classList.remove('big'); fitMap(); focusOn('.mapsize');
 }
 // Escape makes the map small again before it closes Myra.
 dlg.addEventListener('keydown', e => { if (e.key === 'Escape' && mapOpen()) { e.preventDefault(); e.stopPropagation(); closeMap(); } }, true);

@@ -1,4 +1,7 @@
 'use strict';
+// Set when this page is one of the two pop-ups in a comparison.
+const PANE = +new URLSearchParams(location.search).get('pane') || 0;
+if (PANE) document.documentElement.classList.add('pane');
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,6 +189,7 @@ function goBack() {
   here = null;
   // Changes made on the map and review pages are kept.
   if (to.view === 'plan') return render();
+  if (to.view === 'day') return openDay(to.at.day);
   if (to.view === 'place') return openPlace(to.at.day, to.at.j);
   if (to.view === 'review') return review();
   if (to.view === 'start') {
@@ -199,7 +203,7 @@ $('#goBack').onclick = goBack;
 // How far the traveller is through the whole trip, from the first question to booking.
 function progress(extraPart = 0) {
   const asked = Object.keys(QS).filter(k => !QS[k].extra && applies(k)).length;
-  const v = Math.round({ start: 4, chat: built ? 78 : 8 + 50 * (1 - left(false).length / asked), gate: 62, working: 64 + extraPart * 14, plan: 80, place: 84, review: 92, finish: 100 }[view]);
+  const v = Math.round({ start: 4, chat: built ? 78 : 8 + 50 * (1 - left(false).length / asked), gate: 62, working: 64 + extraPart * 14, plan: 80, day: 82, place: 84, review: 92, finish: 100 }[view]);
   $('#progress').setAttribute('aria-valuenow', v); view === 'finish' ? swoosh() : flyTo(v);
 }
 // A small plane pulls a dashed line along the bottom. It stays on the ground until 75%, then takes off.
@@ -273,7 +277,6 @@ function openMyra(place) {
   start(place);
 }
 $('#closeMyra').onclick = () => dlg.close();
-$('#restart').onclick = () => start(A.place);
 dlg.addEventListener('close', () => {
   document.body.append($('#toast'));
   $('#openMyra span').textContent = view && view !== 'start' ? 'Continue your trip with Myra' : 'Plan your trip with Myra';
@@ -500,7 +503,8 @@ function working() {
 
 /* ---------- The last itinerary, kept in this browser only ---------- */
 const KEY = 'myra-last-itinerary';
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ A, c: P.c, adds: P.adds, cafe: cafe() })); } catch (e) { /* storage can be blocked; the plan still works */ } }
+// The second trip in a comparison is saved only once it is the one kept.
+function save() { if (PANE === 2) return; try { localStorage.setItem(KEY, JSON.stringify({ A, c: P.c, adds: P.adds, cafe: cafe() })); } catch (e) { /* storage can be blocked; the plan still works */ } }
 function loadLast() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); return d && d.A && d.A.place && Object.keys(DATA).every(k => DATA[k].opts[d.c[k]]) ? d : null; } catch (e) { return null; }
 }
@@ -509,7 +513,7 @@ function openLast() {
   A = d.A; if (typeof A.motive === 'string') A.motive = A.motive === 'relax' ? 25 : 75;
   P.c = d.c; P.adds = d.adds || {}; S.photo = d.cafe ? { src: 'assets/cafe.jpg', sample: true } : null; S.gated = built = true;
   me('Reload last itinerary'); say('Here’s your last itinerary. Tell me what to change.');
-  P.open = P.day = P.undo = null; P.say = 'Here’s your last itinerary, as you left it.'; render();
+  P.open = P.undo = null; P.say = 'Here’s your last itinerary, as you left it.'; render();
 }
 
 /* ---------- Myra: the plan (all sample data, per person) ---------- */
@@ -573,7 +577,7 @@ const fits = c => limit() === null || total(c) <= limit();
 const LOWEST = { transport: 'bus', stay: 'hostel', activity: 'none', food: 'low' };
 
 function firstPlan() {
-  P.open = focusItem && DATA[focusItem] && (focusItem !== 'stay' || nights()) ? focusItem : null; P.day = P.undo = null; P.say = ''; P.adds = {};
+  P.open = focusItem && DATA[focusItem] && (focusItem !== 'stay' || nights()) ? focusItem : null; P.undo = null; P.say = ''; P.adds = {};
   const p = plans(), first = { cottage: 'priv', hostel: 'cheap' }[A.stay] || 'best';
   const k = [first, 'best', 'cheap'].find(x => fits(p[x].c));
   if (k) { P.c = { ...p[k].c }; if (k !== first) P.say = `Your first choice of stay went over ${rs(limit())}, so I picked one that fits.`; }
@@ -586,7 +590,7 @@ const lowestNote = () => total(LOWEST) > limit() ? `I couldn’t get this under 
 
 // Applies new answers to a plan that already exists, leaving the traveller's own swaps alone.
 function adapt(keys) {
-  P.say = ''; P.undo = null; P.day = null;
+  P.say = ''; P.undo = null;
   if (keys.includes('motive')) P.c.activity = leanActivity();
   if (keys.includes('stay')) P.c.stay = A.stay;
   if (keys.includes('travel')) P.c.transport = A.travel;
@@ -620,7 +624,7 @@ function render() {
       <p>${l === null ? 'No upper limit set' : room < 0 ? `${rs(-room)} over your ${rs(l)} limit` : `${rs(room)} left from your ${rs(l)} limit`}</p></div>
       <button class="btn" id="review">Review and book</button>
       <form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form></div></section></div>`);
-  $('.side').scrollTop = scroll; fitMap(); paintDay(); wireOptions();
+  $('.side').scrollTop = scroll; fitMap(); wireOptions();
   $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
   $$('[data-plan]').forEach(b => b.onclick = () => { P.open = null; choose(all[b.dataset.plan].c); focusOn(`[data-plan=${b.dataset.plan}]`); });
   $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-open=${b.dataset.open}]`); });
@@ -733,10 +737,10 @@ function canvasHTML(D, tags) {
     ${D.map(d => d.stops.map((s, i) => `<span class="pin" data-d="${d.k}" style="--c:var(--${d.k});left:${s[2][0]}px;top:${s[2][1]}px">${i + 1}</span>`).join('')).join('')}</div></div>`;
 }
 const dayHTML = (d, i, open) => { const rode = added(P.c).filter(r => r.day.k === d.k);
-  return `<div class="day" data-day="${d.k}" style="--c:var(--${d.k})"><button class="day-h" aria-pressed="false"><span class="scene">${d.stops.map(s => /Lunch/.test(s[0]) && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(stopArt(s[0]))).join('')}</span><span><b>Day ${i + 1}: ${view === 'plan' && days() > 3 ? d.name.slice(0, 3) : d.name}</b><span class="date">${d.date}</span></span></button>${d.stops.map((s, j) => { const r = rode.find(x => x.j === j);
+  return `<div class="day" data-day="${d.k}" style="--c:var(--${d.k})"><button class="day-h"><span class="scene">${d.stops.map(s => /Lunch/.test(s[0]) && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(stopArt(s[0]))).join('')}</span><span><b>Day ${i + 1}: ${view === 'plan' && days() > 3 ? d.name.slice(0, 3) : d.name}</b><span class="date">${d.date}</span></span></button>${d.stops.map((s, j) => { const r = rode.find(x => x.j === j);
     return `<button class="stop" data-stop="${d.k} ${j}" ${open === j ? 'aria-current="true"' : ''}><i class="pin">${j + 1}</i><span class="t">${stopLink(s[0])}</span><time>${s[1]}</time></button>${noteOf(s[0]) ? `<p class="rode"><span>${noteOf(s[0])}</span></p>` : ''}${r ? `<p class="rode"><span>${r.s.name}</span><time>${clock(r.s.dep)}</time></p>` : ''}`; }).join('')}</div>`; };
 function wireDays() {
-  $$('.day-h').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.day; if (view === 'place' && !mapOpen()) return render(); P.day = P.day === k ? null : k; paintDay(); });
+  $$('.day-h').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.day; view === 'day' ? $('.dv-all').click() : openDay(k, b.parentNode.getBoundingClientRect()); });
   $$('[data-stop]').forEach(b => b.onclick = () => { const [k, j] = b.dataset.stop.split(' '); if (view === 'place' && k === X.day && +j === X.j) return mapOpen() ? closeMap() : undefined; openPlace(k, +j); $('.pl-main h1').focus({ preventScroll: true }); });
 }
 // Moves labels up or down by the smallest amount that stops them covering each other or a stop.
@@ -753,6 +757,7 @@ function spaceTags(s) {
 }
 function fitMap() {
   const c = $('.canvas'); if (!c) return;
+  if (view === 'day') return fitDay();
   const m = $('.map'), box = $('.mapbox'), wide = matchMedia('(min-width:1101px)').matches;
   if (c.dataset.at) {
     // Up close: the stop sits in the middle of the space above the day card.
@@ -771,10 +776,6 @@ function fitMap() {
   }
 }
 addEventListener('resize', fitMap);
-function paintDay() {
-  $$('.day').forEach(b => { const on = b.dataset.day === P.day; b.classList.toggle('picked', on); $('.day-h', b).setAttribute('aria-pressed', on); });
-  $$('[data-d]').forEach(e => e.classList.toggle('dim', !!P.day && e.dataset.d !== P.day));
-}
 
 /* ---------- Review: check the trip, swap parts of it or compare plans ---------- */
 const V = {}; // which optional panels are open
@@ -828,16 +829,17 @@ function review() {
   });
   $$('[data-plan]').forEach(b => b.onclick = () => { const k = b.dataset.plan; choose(all[k].c, `You’re now on the “${all[k].n}” plan.`); focusOn(`[data-plan=${k}]`); });
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = 'Changed back.'; review(); focusOn('#book'); };
-  $('#book').onclick = () => {
-    view = 'finish';
-    show(`<div class="finish"><canvas class="burst" aria-hidden="true"></canvas><div class="step"><button class="fan" id="fan" aria-label="Fan the tickets again">${tickets()}</button>
-      <div><h1>Enjoy your trip!</h1><p class="lead">This is a prototype, so nothing was booked and no payment was taken.</p></div>
-      <div class="acts"><button class="link" id="back">Back to the plan</button><button class="btn wa" id="showWa">${WA}Show on WhatsApp</button></div></div></div>`);
-    $('#back').onclick = render;
-    $('#showWa').onclick = openPhone;
-    $('#fan').onclick = celebrate;
-    celebrate();
-  };
+  $('#book').onclick = booked;
+}
+function booked() {
+  view = 'finish';
+  show(`<div class="finish"><canvas class="burst" aria-hidden="true"></canvas><div class="step"><button class="fan" id="fan" aria-label="Fan the tickets again">${tickets()}</button>
+    <div><h1>Enjoy your trip!</h1><p class="lead">This is a prototype, so nothing was booked and no payment was taken.</p></div>
+    <div class="acts"><button class="link" id="back">Back to the plan</button><button class="btn wa" id="showWa">${WA}Show on WhatsApp</button></div></div></div>`);
+  $('#back').onclick = render;
+  $('#showWa').onclick = openPhone;
+  $('#fan').onclick = celebrate;
+  celebrate();
 }
 
 const WA = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';

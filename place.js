@@ -91,7 +91,7 @@ function openPlace(k, j, kind = null) {
   const D = dayPlan(snap()), at = D.findIndex(d => d.k === k), d = D[at], s = d && d.stops[j];
   if (!s) return render();
   const id = placeOf(s[0]), info = id === 'lunch' && eatAt().info ? [0, 0, ...eatAt().info] : PLACE[id], spot = spotAt(id, d, j), r = spot ? null : rideAt(k, j);
-  Object.assign(X, { day: k, j, kind }); view = 'place'; P.day = null;
+  Object.assign(X, { day: k, j, kind }); view = 'place';
   show(`<div class="place"><section class="map near ${X.sat ? 'sat' : ''}" aria-label="Map around ${placeName(id)}">${canvasHTML(D, [[placeName(id), s[2][0], s[2][1] + 21, 'm', id === 'lunch' && snap(), id]])}
       <div class="maptype" role="group" aria-label="Map type"><button aria-pressed="${!X.sat}" data-sat="">Simplified</button><button aria-pressed="${X.sat}" data-sat="1">Satellite</button></div>
       <div class="days">${dayHTML(d, at, j)}</div></section>
@@ -143,7 +143,7 @@ const isDown = (r, s) => down.has(`${r.key} ${s.name}`);
 const page = $('#service'), home = $('main'), navs = $$('.site-header nav .nav-link'), navFirst = navs[0];
 function openService(r, s) {
   shown = { r, s }; dlg.close(); paintService();
-  history.pushState({ service: true }, ''); scrollTo(0, 0); $('h1', page).focus({ preventScroll: true });
+  if (!PANE) history.pushState({ service: true }, ''); scrollTo(0, 0); $('h1', page).focus({ preventScroll: true });
 }
 function paintService() {
   const { r, s } = shown, bus = s.kind === 'bus', has = P.adds[r.key], on = has && has.kind === s.kind && has.i === s.i, share = cabShare(r);
@@ -160,7 +160,7 @@ function paintService() {
       <button class="btn" id="svMore">See more options on Myra</button>` : s.kind === 'eat' ? eatBuy(r, s) : `<p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${on ? 'This is in your itinerary.' : s.kind === 'raft' ? `Replaces the ${rs(has ? rafter().p : DATA.activity.opts.raft.p)} rafting in your plan.` : has ? 'This replaces the service you added for this ride.' : share ? `Replaces the ${rs(share)} cab in your plan.` : 'Added to your trip total.'}</p>
       <button class="btn" id="svAdd">${on ? 'Remove from itinerary' : 'Add to itinerary'}</button><button class="btn quiet" id="svMore">See more options on Myra</button>
       <button class="call" data-call="${s.name}">${CALL}<span>Call</span></button>`}</aside></div>`;
-  const leave = what => () => { after = what; history.back(); };
+  const leave = what => () => { after = what; PANE ? dispatchEvent(new PopStateEvent('popstate')) : history.back(); };
   $('#svBack').onclick = $('#svMore').onclick = leave('more');
   if (s.kind === 'eat') wireTable(page);
   if ($('#svAdd')) $('#svAdd').onclick = !on && s.name === FULL ? () => { down.add(`${r.key} ${s.name}`); paintService(); $('.oops p', page).focus({ preventScroll: true }); } : leave(on ? 'remove' : 'add');
