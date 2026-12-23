@@ -101,7 +101,7 @@ const QS = {
   who: { q: 'Are you going solo or in a group?', art: ['solo', 'group'], o: [['solo', 'Solo'], ['group', 'In a group']] },
   size: { q: 'How many of you are going?', pic: 'group', when: isGroup, o: [['2 to 5', '2 to 5'], ['5 to 10', '5 to 10'], ['more than 10', 'More than 10']] },
   type: { q: 'Who are you going with?', pic: 'suitcase', when: isGroup, o: [['friends', 'Friends'], ['family', 'Family'], ['colleagues', 'Colleagues']] },
-  budget: { q: 'What is your budget?', pic: 'budget', note: 'Per person, for the whole trip.', o: [[{ max: 10000 }, 'Under ₹10,000'], [{ max: 20000 }, '₹10,000 to ₹20,000'], [{ max: null }, 'Over ₹20,000']] },
+  budget: { q: 'What is your budget?', pic: 'budget', note: () => isGroup() ? 'Per person, for the whole trip.' : 'For the whole trip.', o: [[{ max: 10000 }, 'Under ₹10,000'], [{ max: 20000 }, '₹10,000 to ₹20,000'], [{ max: null }, 'Over ₹20,000']] },
   days: { q: 'How many days do you have?', pic: 'calendar', o: [[1, 'Single day'], [3, 'Weekend'], [4, 'Christmas, 24 to 27 Dec'], ['pick', 'Choose days on calendar']] },
   motive: { q: 'What is your motivation to travel?', slider: true, o: [] }, // 0 is all rest, 100 is all exploration
   stay: { q: 'What kind of stay do you like?', art: ['guest', 'cottage', 'hostel'], extra: true, when: () => days() > 1, o: [['guest', 'Women-safe with a hill view'], ['cottage', 'A private place'], ['hostel', 'A hostel, to save money']] },
@@ -375,7 +375,7 @@ function assumes() {
 const TRIP_SAID = { true: 'One way it is. I’ve left out the trip home.', false: 'Round trip it is. The trip home is included.' };
 const HEARD = {
   place: () => 'Rishikesh it is. I’ll plan it from Delhi.', who: v => v === 'solo' ? 'Solo trip, got it.' : 'A group trip. Two quick details.', size: v => `${v[0].toUpperCase() + v.slice(1)} people. Prices I show are per person.`,
-  type: v => `Going with ${v === 'partner' ? 'your partner' : v}. Noted.`, budget: v => v.max === null ? 'No upper limit, then. I’ll still show what each part costs.' : `I’ll keep it under ${rs(v.max)} per person.`,
+  type: v => `Going with ${v === 'partner' ? 'your partner' : v}. Noted.`, budget: v => v.max === null ? 'No upper limit, then. I’ll still show what each part costs.' : `I’ll keep it under ${rs(v.max)}${isGroup() ? ' per person' : ''}.`,
   days: v => (v === 1 ? `A day trip on ${dayName(startDay(1))} ${dateRange(1)}, with no stay to book.` : `${v} days, ${dateRange(v)}.`) + (A.oneWay ? ' One way, so I’ll leave out the trip home.' : ''), motive: v => ['I’ll leave plenty of time to do nothing.', 'I’ll keep the pace easy.', 'I’ll mix rest with things to see.', 'I’ll fit in more to see and do.', 'I’ll fill the days with things to see and do.'][lean(v)],
   stay: () => 'I’ll match your stay to that.', travel: () => 'I’ll choose your transport on that basis.'
 };
@@ -402,7 +402,7 @@ function wireSlider() {
   $('.lean-now .btn', box).onclick = () => answer('motive', +r.value);
 }
 const optionsHTML = k => k === 'motive' ? sliderHTML()
-  : `${QS[k].pic ? art(QS[k].pic, 'pic') : ''}<h2 tabindex="-1">${QS[k].q}</h2>${QS[k].note ? `<p>${QS[k].note}</p>` : ''}${k === 'days' ? `<div class="trip-type" role="group" aria-label="Trip type"><button aria-pressed="${!A.oneWay}" data-way="">Round trip</button><button aria-pressed="${!!A.oneWay}" data-way="1">One way</button></div>` : ''}<div class="chips ${QS[k].art ? 'pics' : ''}">${QS[k].o.map((o, i) => o[0] === 'pick' ? `<button class="chip" id="pickDates" aria-expanded="false">${o[1]}<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : `<button class="chip" data-k="${k}" data-o="${i}">${QS[k].art ? bags(QS[k].art[i]) : ''}<span>${o[1]}</span></button>`).join('')}${k === 'place' && !log.some(e => e.places) ? '<button class="chip" id="suggest">Suggest places</button>' : ''}</div>`;
+  : `${QS[k].pic ? art(QS[k].pic, 'pic') : ''}<h2 tabindex="-1">${QS[k].q}</h2>${QS[k].note ? `<p>${QS[k].note()}</p>` : ''}${k === 'days' ? `<div class="trip-type" role="group" aria-label="Trip type"><button aria-pressed="${!A.oneWay}" data-way="">Round trip</button><button aria-pressed="${!!A.oneWay}" data-way="1">One way</button></div>` : ''}<div class="chips ${QS[k].art ? 'pics' : ''}">${QS[k].o.map((o, i) => o[0] === 'pick' ? `<button class="chip" id="pickDates" aria-expanded="false">${o[1]}<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : `<button class="chip" data-k="${k}" data-o="${i}">${QS[k].art ? bags(QS[k].art[i]) : ''}<span>${o[1]}</span></button>`).join('')}${k === 'place' && !log.some(e => e.places) ? '<button class="chip" id="suggest">Suggest places</button>' : ''}</div>`;
 function wireOptions() {
   wireSlider();
   $$('[data-k]').forEach(b => b.onclick = () => answer(b.dataset.k, QS[b.dataset.k].o[b.dataset.o][0]));

@@ -58,7 +58,7 @@ function services(kind, r) {
   const gap = r.by === null ? 180 : r.by - r.at, ride = Math.min(long ? 50 : 20, Math.max(10, gap - 15)), slack = gap - ride;
   return NAMES.bus.map((n, i) => {
     const dep = r.at + Math.round(slack * [.3, .55, .85][i] / 5) * 5;
-    return { kind, i, name: n[0], rate: n[1], what: n[2], p: (long ? [180, 150, 90] : [60, 50, 30])[i], per: 'per person', dep, arr: dep + ride, ride };
+    return { kind, i, name: n[0], rate: n[1], what: n[2], p: (long ? [180, 150, 90] : [60, 50, 30])[i], per: isGroup() ? 'per person' : '', dep, arr: dep + ride, ride };
   });
 }
 // P.adds holds what the traveller added, one service per ride. Rides that left the plan are ignored.
