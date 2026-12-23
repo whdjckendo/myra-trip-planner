@@ -132,31 +132,65 @@ const otherPlace = t => { const m = t.replace(/\bfrom\s+(new\s+)?\w+/gi, '').mat
 
 /* ---------- Myra: conversation ---------- */
 let timers = [];
-let resizing;
-function show(html, wide) {
+function show(html) {
   timers.forEach(clearTimeout); timers = [];
-  const was = dlg.open && dlg.getBoundingClientRect();
-  if (resizing) resizing.cancel();
-  dlg.classList.toggle('wide', wide === true); dlg.classList.toggle('mid', wide === 'mid');
+  // Keeps Myra's breathing in step when the content is redrawn.
+  stage.style.setProperty('--breath', -(performance.now() % 3600) + 'ms');
   stage.innerHTML = html; stage.scrollTop = 0;
   $('#restart').hidden = view === 'start';
-  // The pop-up fits its content, so ease between heights instead of jumping.
-  // The map and the last screen measure themselves, so they need the final size at once.
-  if (!was || wide || $('.finish') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const now = dlg.getBoundingClientRect();
-  if (Math.abs(now.height - was.height) < 2 || Math.abs(now.width - was.width) > 2) return;
-  resizing = dlg.animate([{ height: was.height + 'px' }, { height: now.height + 'px' }], { duration: 220, easing: 'ease-out' });
-  resizing.onfinish = () => { if (view === 'chat') stage.scrollTop = stage.scrollHeight; };
+  $('#goBack').setAttribute('aria-label', view === 'start' ? 'Back to the homepage' : 'Back');
+  remember(); progress();
 }
+// Each step is remembered so Back returns to it. Sign-in and the loading step are passed over.
+let trail = [], here = null;
+function remember() {
+  const step = { view, key: view === 'chat' ? `chat ${current} ${log.length}` : view, A: { ...A }, log: [...log], current, extra };
+  if (view === 'start') trail = [];
+  else if (here && here.key !== step.key && !['gate', 'working'].includes(here.view)) trail.push(here);
+  here = step;
+}
+function goBack() {
+  const to = trail.pop();
+  if (!to) return dlg.close();
+  here = null;
+  // Changes made on the map and review pages are kept.
+  if (to.view === 'plan') return render();
+  if (to.view === 'review') return review();
+  if (to.view === 'start') {
+    const said = log.find(e => e.written); start(to.A.place);
+    if (said) { const ta = $('.prompt textarea'); ta.value = said.text; ta.dispatchEvent(new Event('input')); }
+    return;
+  }
+  A = { ...to.A }; log = [...to.log]; extra = to.extra; chat(to.current);
+}
+$('#goBack').onclick = goBack;
+// How far the traveller is through the whole trip, from the first question to booking.
+function progress(extraPart = 0) {
+  const asked = Object.keys(QS).filter(k => !QS[k].extra && applies(k)).length;
+  const v = Math.round({ start: 4, chat: built ? 78 : 8 + 50 * (1 - left(false).length / asked), gate: 62, working: 64 + extraPart * 14, plan: 80, review: 92, finish: 100 }[view]);
+  $('#progress').setAttribute('aria-valuenow', v); $('#progress i').style.width = v + '%';
+}
+// The dashed frame gains one dash a second. Once it is complete it clears dash by dash, then starts again.
+let dashes = 0, ticking;
+function paintFrame() {
+  const r = $('#frame rect'), w = dlg.offsetWidth + 30, ht = dlg.offsetHeight + 30;
+  r.setAttribute('width', w - 1); r.setAttribute('height', ht - 1);
+  const len = r.getTotalLength(), n = Math.round(len / 18), step = len / n, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const at = dashes % (2 * n), from = still ? 0 : Math.max(0, at - n), to = still ? n : Math.min(n, at);
+  r.style.visibility = to > from ? 'visible' : 'hidden';
+  r.setAttribute('stroke-dasharray', `0 ${from * step} ${`10 ${step - 10} `.repeat(to - from)}0 ${len}`);
+}
+new ResizeObserver(() => { if (dlg.open) paintFrame(); }).observe(dlg);
 // Closing keeps the conversation, so people can pick up where they stopped.
 function openMyra(place) {
-  if (!dlg.open) dlg.showModal();
+  if (!dlg.open) { dlg.showModal(); paintFrame(); clearInterval(ticking); ticking = setInterval(() => { dashes++; paintFrame(); }, 1000); }
   if (view && view !== 'start') { if (place && !A.place) { A.place = place; me(place, 'place'); say('Rishikesh it is.'); chat(); } return; }
   start(place);
 }
 $('#closeMyra').onclick = () => dlg.close();
 $('#restart').onclick = () => start(A.place);
 dlg.addEventListener('close', () => {
+  clearInterval(ticking);
   document.body.append($('#toast'));
   $('#openMyra span').textContent = view && view !== 'start' ? 'Continue your trip with Myra' : 'Plan your trip with Myra';
 });
@@ -343,7 +377,7 @@ function working() {
   show(`<div class="step">${art('suitcase', 'pack')}<div><h1>Planning your trip</h1><p class="lead">You can change any part of this afterwards.</p></div>
     <ul class="work" aria-live="polite">${steps.map(s => `<li><span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>${s}</li>`).join('')}</ul></div>`);
   const li = $$('.work li'); li[0].className = 'now';
-  li.forEach((x, i) => timers.push(setTimeout(() => { x.className = 'done'; if (li[i + 1]) li[i + 1].className = 'now'; else timers.push(setTimeout(firstPlan, 300)); }, 600 * (i + 1))));
+  li.forEach((x, i) => timers.push(setTimeout(() => { x.className = 'done'; progress((i + 1) / li.length); if (li[i + 1]) li[i + 1].className = 'now'; else timers.push(setTimeout(firstPlan, 300)); }, 600 * (i + 1))));
 }
 
 /* ---------- The last itinerary, kept in this browser only ---------- */
@@ -460,7 +494,7 @@ function render() {
       <p>${l === null ? 'No upper limit set' : room < 0 ? `${rs(-room)} over your ${rs(l)} limit` : `${rs(room)} left from your ${rs(l)} limit`}</p></div>
       <button class="btn" id="review">Review and book</button>
       <form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form></div></section>
-    <section class="map" aria-label="Map of the trip">${mapHTML(cafe())}</section></div>`, true);
+    <section class="map" aria-label="Map of the trip">${mapHTML(cafe())}</section></div>`);
   $('.side').scrollTop = scroll; fitMap(); paintDay(); wireOptions();
   $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
   $$('[data-plan]').forEach(b => b.onclick = () => { P.open = null; choose(all[b.dataset.plan].c); focusOn(`[data-plan=${b.dataset.plan}]`); });
@@ -537,18 +571,33 @@ function mapHTML(cafe) {
     <path d="M1130-500C1090-200 1040-100 1010-30C960 90 900 130 820 170S720 260 690 320S620 430 540 470S400 540 340 640S260 760 240 860L200 1400" stroke="#cce8ff" stroke-width="38"/>
     <g stroke="#fff" stroke-width="5"><path d="M-900 480L0 330L210 300L330 430M210 300L300 170L520 290M430 360L450 500L330 520M250 540L150 420L0 450L-900 560M600 270L560 200L560-600M640 190L760 100L840 0L900-500M770 370L900 420L1040 400L1208 460L2200 640M800 500L930 560L1060 700L1300 1400M800 400L900 300L1010 240L1208 230L2200 120M520 585L620 700L640 1400M150 420L210 300M250 540L300 640L340 1400"/></g>
     <path d="M-900 760L0 590L140 560L250 540L330 430L430 360L520 290L600 270L640 190L690 130L800 80L930 30L980-20L1160-500M600 270L660 300L720 335L770 370L800 400L800 500L700 560L520 585L400 590L260 575L140 560M560 380L640 372L690 318M560 380L490 420L400 450L330 430" stroke="#fff" stroke-width="11"/>
-    <text x="455" y="534" fill="#16477f" stroke="none" font-size="14">Ganga</text>
+    <text x="478" y="550" fill="#16477f" stroke="none" font-size="14">Ganga</text>
     ${D.map(d => `<path class="route" data-d="${d.k}" d="${d.route}" stroke="var(--${d.k})" stroke-width="4"/>`).join('')}</svg>
     ${tags.map(t => `<span class="tag ${t[3]}" style="left:${t[1]}px;top:${t[2]}px">${t[4] ? '<img src="assets/cafe.jpg" alt="">' : art(tagArt(t[0]))}${t[0]}</span>`).join('')}
     ${D.map(d => d.stops.map((s, i) => `<span class="pin" data-d="${d.k}" style="--c:var(--${d.k});left:${s[2][0]}px;top:${s[2][1]}px">${i + 1}</span>`).join('')).join('')}</div></div>
     <div class="days">${D.map(d => `<button class="day" data-day="${d.k}" aria-pressed="false" style="--c:var(--${d.k})"><span class="scene">${d.stops.map(s => /Lunch/.test(s[0]) && cafe ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(stopArt(s[0]))).join('')}</span><span><b>${d.name}</b><span class="date">${d.date}</span></span>${d.stops.map((s, i) => `<span><i class="pin" style="font-style:normal">${i + 1}</i><span class="t">${s[0]}</span><time>${s[1]}</time></span>`).join('')}</button>`).join('')}</div>`;
+}
+// Moves labels up or down by the smallest amount that stops them covering each other or a stop.
+function spaceTags(s) {
+  const top = $('.map').getBoundingClientRect().top + 4, floor = $('.days').getBoundingClientRect().top - 2, taken = $$('.canvas .pin').map(p => p.getBoundingClientRect());
+  const tags = $$('.tag'); tags.forEach(t => { t.style.translate = ''; });
+  const clear = (b, dy) => b.top + dy >= top && b.bottom + dy <= floor && taken.every(o => b.right < o.left || b.left > o.right || b.bottom + dy < o.top || b.top + dy > o.bottom);
+  tags.forEach(t => {
+    const b = t.getBoundingClientRect(), tries = [0]; for (let i = 3; i <= 60; i += 3) tries.push(i, -i);
+    const dy = tries.find(d => clear(b, d)) || 0;
+    if (dy) t.style.translate = `0 ${dy / s}px`;
+    taken.push({ left: b.left, right: b.right, top: b.top + dy, bottom: b.bottom + dy });
+  });
 }
 function fitMap() {
   const c = $('.canvas'); if (!c) return;
   const m = $('.map'), box = $('.mapbox'), wide = matchMedia('(min-width:1101px)').matches;
   if (wide) {
     const h = m.clientHeight - $('.days').offsetHeight - 36, s = Math.min(1.15, m.clientWidth / 1130, h / 612);
+    c.style.setProperty('--zoom', Math.max(1, .86 / s));
     c.style.transform = `translate(${-590 * s}px,${Math.max(0, (h - 612 * s) / 2)}px) scale(${s})`;
+    // Long trips and small windows drop the label pictures so every name stays readable.
+    c.classList.toggle('busy', days() > 3 || s < .55); spaceTags(s);
   } else {
     const s = Math.max(.7, box.clientWidth / 1208);
     c.style.transform = `scale(${s})`; box.style.height = 624 * s + 'px'; box.scrollLeft = 600 * s - box.clientWidth / 2;
@@ -584,7 +633,7 @@ function review() {
       const swap = has && (isAct(s) || !s[2]);
       return `<li class="rv-card">${/Lunch/.test(s[0]) && cafe() ? '<img class="art top photo" src="assets/cafe.jpg" alt="">' : art(s[2] ? stopArt(s[0]) : 'relax', 'top')}<time>${s[1]}</time><b>${s[0]}</b>${swap ? `<div>${act.p ? `<strong>${rs(act.p)}</strong>` : ''}${toggle('activity', act.p ? 'Change' : 'Add an activity', 'Close')}</div>` : ''}</li>`; }).join('')}</ol>${has && V.activity ? swaps('activity') : ''}</section>`;
   };
-  show(`<div class="rv"><button class="link rv-back" id="back">Back to the map</button>
+  show(`<div class="rv">
     <section class="rv-main"><header><h1>Want to change anything?</h1><p class="lead">Rishikesh, ${dateRange(n)}.${isGroup() ? ' Prices are per person.' : ''} Nothing is booked until you confirm.</p></header>
       <div class="rv-list" tabindex="0" role="region" aria-label="Your trip">
         ${V.plans ? `<section class="rv-plans" aria-label="Compare plans"><h2>Compare plans</h2><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></section>` : ''}
@@ -597,9 +646,8 @@ function review() {
         <p class="rv-sum">To book now <b>${rs(book)}</b><span class="${over > 0 ? 'bad' : ''}">${rs(t)} with food and local travel${over > 0 ? `, ${rs(over)} over your limit` : ''}</span></p>
         <button class="link" data-panel="plans" aria-expanded="${!!V.plans}">${V.plans ? 'Hide plans' : 'Compare different plans'}</button><button class="btn" id="book">Go ahead to booking</button></footer></section>
     <aside class="rv-dress"><h2>Want to dress for Rishikesh?</h2><p>Shop on Myntra for exclusive discounts for customers booking their trip with us.</p>
-      <div>${DRESS.map(d => `<button class="rv-card" data-inert>${art(d[0], 'top')}<b>${d[1]}</b><span>${d[2]}</span></button>`).join('')}</div><small>Design concept, not a real offer.</small></aside></div>`, 'mid');
+      <div>${DRESS.map(d => `<button class="rv-card" data-inert>${art(d[0], 'top')}<b>${d[1]}</b><span>${d[2]}</span></button>`).join('')}</div></aside></div>`);
   $('.rv-list').scrollTop = at[0]; stage.scrollTop = at[1];
-  $('#back').onclick = render;
   $$('[data-panel]').forEach(b => b.onclick = () => {
     const k = b.dataset.panel; V[k] = !V[k]; review();
     if (k === 'plans' && V.plans) { $('.rv-list').scrollTop = 0; if (matchMedia('(max-width:1000px)').matches) $('.rv-plans').scrollIntoView(); focusOn('[data-plan]'); } else focusOn(`[data-panel=${k}]`);
@@ -612,6 +660,7 @@ function review() {
   $$('[data-plan]').forEach(b => b.onclick = () => { const k = b.dataset.plan; choose(all[k].c, `You’re now on the “${all[k].n}” plan.`); focusOn(`[data-plan=${k}]`); });
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = 'Changed back.'; review(); focusOn('#book'); };
   $('#book').onclick = () => {
+    view = 'finish';
     show(`<div class="finish"><canvas class="burst" aria-hidden="true"></canvas><div class="step"><button class="fan" id="fan" aria-label="Fan the tickets again">${tickets()}</button>
       <div><h1>Enjoy your trip!</h1><p class="lead">This is a prototype, so nothing was booked and no payment was taken.</p></div>
       <div class="acts"><button class="btn" id="again">Plan another trip</button><button class="link" id="back">Back to the plan</button></div></div></div>`);

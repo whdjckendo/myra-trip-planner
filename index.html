@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<p class="notice">Student design concept, not affiliated with MakeMyTrip. Prices are sample data and nothing can be booked.</p>
+<p class="notice">Student design concept, not affiliated with MakeMyTrip or Myntra. Prices are sample data and nothing can be booked.</p>
 <header class="site-header">
   <div class="wrap header-row">
     <div class="logo" role="img" aria-label="make my trip">make<img src="assets/logo-mark.png" alt="" width="30" height="30">trip</div>
@@ -70,9 +70,11 @@
 <footer><div class="wrap"><span>myBiz for business travel</span><span>List your property</span><span class="end">India, INR, English</span></div></footer>
 
 <dialog id="myra" aria-labelledby="myraName">
-  <div class="dlg-head"><img src="assets/myra.svg" alt="" width="40" height="44"><strong id="myraName">Myra</strong><span>AI trip planner</span><em>Concept prototype, sample prices</em>
-    <button id="restart" class="link" hidden>Start over</button><button id="closeMyra"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>
+  <svg id="frame" aria-hidden="true"><rect x=".5" y=".5" rx="35"/></svg>
+  <div class="dlg-box"><div class="dlg-head"><button id="goBack" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button><img src="assets/myra.svg" alt="" width="40" height="44"><strong id="myraName">Myra</strong><span>AI trip planner</span>
+    <button id="restart" class="link" hidden>Start over</button><button id="closeMyra" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="stage"></div>
+  <div id="progress" role="progressbar" aria-label="Trip planning progress" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>This prototype needs JavaScript.</noscript>
