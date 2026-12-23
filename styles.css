@@ -265,3 +265,8 @@ button.rv-card:hover{border-color:var(--action);background:#f8fbff}button.rv-car
 @media(min-width:701px){.step:has(.work){width:min(844px,100% - 64px);gap:0;justify-content:center}.step:has(.work) .pack{width:190px;height:138px;padding:12px;margin-bottom:36px}
 .work{grid-template-columns:repeat(3,1fr) 144px;gap:0;margin-top:44px;font-size:15px;line-height:20px}.work li{position:relative;display:grid;gap:12px;align-content:start;justify-items:start}.work p{max-width:160px;text-wrap:balance}
 .work li:not(:last-child)::after{content:"";position:absolute;left:32px;right:12px;top:11px;height:1px;background:var(--line)}}
+
+/* Review: a short line between the Myntra offer and the trip, with equal space on both sides */
+@media(min-width:1001px){.rv{--gap:88px;grid-template-columns:minmax(280px,340px) minmax(0,1fr);column-gap:var(--gap)}
+.rv-dress{position:relative}.rv-dress::after{content:"";position:absolute;top:-36px;bottom:-36px;right:calc(var(--gap)/-2 - 1px);width:2px;border-radius:1px;background:var(--line)}}
+@media(min-width:1001px) and (max-width:1199px){.rv{--gap:64px}}
