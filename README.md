@@ -7,14 +7,16 @@ This is a student design concept. It is not affiliated with or endorsed by MakeM
 ## Try it
 
 1. Click **To** and type "Rishikesh", or click **Plan your trip with Myra**.
-2. Describe the trip, or pick a task and tap the details to add.
-3. Compare plans, swap any booking, or ask Myra to "make it cheaper" or "fly instead".
+2. Answer Myra's questions, or describe the trip in your own words.
+3. Choose **Show complete itinerary** at any point. Myra says what she will assume.
+4. Compare plans, swap any booking, answer more questions, or ask Myra to "make it cheaper" or "make it 4 days".
 
 ## What is simulated
 
 - Prices, times, ratings and replies are sample data. Replies follow simple rules in `app.js`, with no AI model behind them.
 - Sign-in is a demo step and asks for no details.
 - Nothing can be booked or paid for.
+- Your last itinerary is saved only in your own browser.
 - Photos you add stay in your browser and are not uploaded.
 - The map is a sketch, not to scale.
 

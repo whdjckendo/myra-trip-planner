@@ -32,7 +32,7 @@
     <h1>Search flights</h1>
     <div class="search-card">
       <div class="trip-row">
-        <button class="myra-entry" id="openMyra"><img src="assets/myra.svg" alt="" width="34" height="38">Plan your trip with Myra</button>
+        <button class="myra-entry" id="openMyra"><img src="assets/myra.svg" alt="" width="34" height="38"><span>Plan your trip with Myra</span></button>
         <div class="trip-type" role="group" aria-label="Trip type">
           <button aria-pressed="true" data-trip="round">Round trip</button><button aria-pressed="false" data-trip="one">One way</button>
         </div>
@@ -71,7 +71,7 @@
 
 <dialog id="myra" aria-labelledby="myraName">
   <div class="dlg-head"><img src="assets/myra.svg" alt="" width="40" height="44"><strong id="myraName">Myra</strong><span>AI trip planner</span><em>Concept prototype, sample prices</em>
-    <button id="closeMyra"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>
+    <button id="restart" class="link" hidden>Start over</button><button id="closeMyra"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>
   <div id="stage"></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
