@@ -346,6 +346,9 @@ button.rv-card:hover{border-color:var(--action);background:#f8fbff}button.rv-car
 :is(.turn,.better) .trip-type{width:max-content;border:1px solid var(--line);border-radius:99px;padding:3px;gap:0;background:#fff}:is(.turn,.better) .trip-type button{min-height:38px;padding:0 16px}:is(.turn,.better) .trip-type button[aria-pressed=true]{color:var(--action)}:is(.turn,.better) .trip-type button[aria-pressed=true]::before{inset:0}
 /* The question box and the typing box share the same edges */
 .chat .turn{margin-left:0;margin-right:0}
-/* Main buttons sit on the right, in line with the edge of the content above */
-.fork{justify-content:flex-end}
+/* Button rows start on the left. The main button is always the last one on the right. */
+.fork p{flex:0 1 auto;min-width:0}.lean-now{justify-content:flex-start;gap:24px}.rv-sum{flex:none;min-width:0;margin-right:12px}
+.signin>div:last-child{display:block;text-align:left;flex:1}.signin .acts{margin-top:16px;flex-wrap:wrap}
+@media(min-width:701px){.turn .lean-now p{width:380px}}
 .day{min-width:0}
+.better .lean-now{justify-content:stretch}

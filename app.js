@@ -476,8 +476,8 @@ function itinerary() {
   const said = log.find(e => e.written), heard = said && log.filter(e => !e.me && e.text).pop();
   show(`<div class="step">${said ? `<div class="said"><header><span>You</span><button class="link" id="edit">Edit</button></header><p>${esc(said.text)}</p>${said.photo ? attachedHTML() : ''}</div>` : ''}
     ${heard ? `<div class="reply"><img src="assets/myra.svg" alt="Myra" width="43" height="48"><p>${esc(heard.text)}</p></div>` : ''}
-    <div class="signin">${art('ticket')}<div><h2>Sign in for a plan that fits you better</h2><p class="lead">Myra can use your past trips, saved travellers and stay preferences. Your answers are kept.</p></div>
-    <div><button class="btn" id="signin">Sign in</button><button class="link" id="skip">Continue without signing in</button></div></div></div>`);
+    <div class="signin">${art('ticket')}<div><h2>Sign in for a plan that fits you better</h2><p class="lead">Myra can use your past trips, saved travellers and stay preferences. Your answers are kept.</p>
+      <div class="acts"><button class="link" id="skip">Continue without signing in</button><button class="btn" id="signin">Sign in</button></div></div></div></div>`);
   if ($('#edit')) $('#edit').onclick = () => { const { text } = said, ph = said.photo && S.photo; start(A.place); S.text = text; const ta = $('.prompt textarea'); ta.value = text; ta.dispatchEvent(new Event('input')); if (ph && ph.sample) $('.sample').click(); };
   $('#signin').onclick = () => { S.signedIn = true; working(); toast('Demo sign-in. No account details needed.'); };
   $('#skip').onclick = working;
