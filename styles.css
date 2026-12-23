@@ -267,8 +267,8 @@ button.rv-card:hover{border-color:var(--action);background:var(--hover)}button.r
 .work li:not(:last-child)::after{content:"";position:absolute;left:32px;right:12px;top:11px;height:1px;background:var(--line)}}
 
 /* Review: a short line between the Myntra offer and the trip, with equal space on both sides */
-@media(min-width:1001px){.rv{--gap:88px;grid-template-areas:"main dress";grid-template-columns:minmax(0,1fr) minmax(280px,340px);column-gap:var(--gap);padding-inline:24px 32px}
-.rv-dress{position:relative}.rv-dress::after{content:"";position:absolute;top:-36px;bottom:-36px;left:calc(var(--gap)/-2 - 1px);width:2px;border-radius:1px;background:var(--line)}}
+@media(min-width:1001px){.rv{--gap:88px;grid-template-columns:minmax(280px,340px) minmax(0,1fr);column-gap:var(--gap)}
+.rv-dress{position:relative}.rv-dress::after{content:"";position:absolute;top:-36px;bottom:-36px;right:calc(var(--gap)/-2 - 1px);width:2px;border-radius:1px;background:var(--line)}}
 @media(min-width:1001px) and (max-width:1199px){.rv{--gap:64px}}
 
 /* Day cards: the heading highlights the route, each stop opens its own screen */
@@ -430,7 +430,7 @@ button.rv-card:hover{border-color:var(--action);background:var(--hover)}button.r
 .wa-sheet footer{all:unset;flex:none;display:block;padding:12px 16px 32px;border-top:1px solid #e3e3e3}.wa-cta{width:100%;min-height:50px;border-radius:25px;background:#0f7a41;color:#fff;font-size:17px;font-weight:600;text-align:center}.wa-cta:hover{background:#0b6535}
 @media(max-width:900px){#phone[open]{grid-template-columns:1fr;justify-items:center;align-content:start;gap:16px;padding:76px 16px 20px}.wa-side{display:none}.iphone{grid-column:1}}
 .wa-tabs button+button{border:0}.wa-tabs button{border:0}
-/* Cards and map on the left, the side pane on the right. Stacked windows keep the plan and the stop's map first. */
+/* Cards and map on the left, the side pane on the right. The review keeps the clothes on its left. Stacked windows keep the plan and the stop's map first. */
 @media(max-width:1100px){.plan .side{order:-1}}
 @media(max-width:1000px){.place .map{order:-1}}
 @media(min-width:1001px){.pl-main{padding-inline:24px 8px}}
