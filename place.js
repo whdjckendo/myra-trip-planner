@@ -98,6 +98,7 @@ function openPlace(k, j, kind = null) {
     <section class="pl-main"><header><h1 tabindex="-1">${placeName(id)}</h1>${id === 'lunch' ? stars(eatAt().rate) : ''}<p>Based on Google reviews of travellers (sample)</p></header>
       <div class="pl-about">${id === 'lunch' && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(placeArt(id))}<dl>${info.slice(2).map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl></div>
       ${spot ? spotHTML(spot) : ''}${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section></div>`);
+  $('.place').prepend($('.pl-main'));
   $('.canvas').dataset.at = s[2];
   $('.canvas').insertAdjacentHTML('beforeend', `<b class="daymark" style="left:${s[2][0]}px;top:${s[2][1] - 18}px">Day ${at + 1}</b>`);
   fitMap(); wireDays();

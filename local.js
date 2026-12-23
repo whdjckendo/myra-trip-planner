@@ -98,7 +98,7 @@ function wireMap() {
   small = null; $('.near').insertAdjacentHTML('beforeend', sizeBtn(false));
   $('.near .mapsize').onclick = $('.near .mapbox').onclick = growMap;
 }
-const wipe = from => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('.map').animate([{ clipPath: `inset(0 ${from}px 0 0 round 12px)` }, { clipPath: 'inset(0 0 0 0 round 12px)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+const wipe = from => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('.map').animate([{ clipPath: `inset(0 0 0 ${from}px round 12px)` }, { clipPath: 'inset(0 0 0 0 round 12px)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
 function growMap() {
   const was = $('.near'), w = was.clientWidth, full = document.createElement('section');
   small = was; full.className = `map ${X.sat ? 'sat' : ''}`; full.setAttribute('aria-label', 'Map of the whole trip');
