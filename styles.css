@@ -355,3 +355,31 @@ button.rv-card:hover{border-color:var(--action);background:#f8fbff}button.rv-car
 /* The travel fact stays out of the way until the wait is long */
 .step .fact{max-height:0;margin:0;opacity:0;visibility:hidden;overflow:hidden;transition:max-height .4s,opacity .4s .1s}.step .fact.on{max-height:80px;margin-top:8px;opacity:1;visibility:visible}
 .sv-buy .oops{padding:8px 0 12px}.sv-buy .oops p{color:#000}.oops p:focus{outline:0}
+
+/* Rafting services and places to eat: three cards share the full width and grow to fill the height. */
+.pl-main:has(.spots){justify-content:flex-start}
+.spots{flex:1 0 auto;display:flex;flex-direction:column}.spot-row{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-height:420px}
+.spot{flex-direction:column;overflow:visible}.spot>.art{width:100%;flex:1 1 84px;min-height:84px;height:0;background:var(--sky);border-radius:9px 9px 0 0;padding:10px}.spot>.photo{object-fit:cover;padding:0}
+.spot-in{padding:12px 14px 10px;color:var(--text2)}.spot h3{margin:0;font-size:16px;line-height:20px;color:#000;font-weight:900}.spot .rate{margin:0}.spot ul{list-style:none;margin:8px 0;padding:8px 0 0;border-top:1px solid var(--line)}.spot .price b{font-size:20px;line-height:26px}
+.spot-acts{display:flex;gap:4px;padding:0 14px 14px}.spot .spot-acts .call{border:0;border-radius:99px;min-width:0;padding:0 12px 0 4px}.spot .svc-go{flex:0 1 auto;min-height:44px;padding:0 18px;border-radius:99px;font-size:14px}.spot .svc-go:hover{background:var(--action-dark)}
+.table{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}.tb-f{display:flex;align-items:center;gap:10px}.tb-f>span{font-weight:700;color:#000}
+.tb-times,.tb-n{display:flex;border:1px solid var(--input);border-radius:8px;overflow:hidden}.tb-times button,.tb-n button{min-height:42px;padding:0 12px;white-space:nowrap}.tb-times button+button{border-left:1px solid var(--line)}.tb-times [aria-pressed=true]{background:var(--selected);color:var(--action);font-weight:700}.tb-times button:hover,.tb-n button:not(:disabled):hover{background:var(--selected)}
+.tb-times :focus-visible,.tb-n :focus-visible{outline-offset:-3px}.tb-n button{width:42px;padding:0;font-size:20px;color:var(--action)}.tb-n button:disabled{color:var(--input);cursor:not-allowed}.tb-n output{min-width:26px;display:grid;place-items:center;font-weight:700;color:#000}
+.tb-acts{display:flex;align-items:center;gap:8px}.tb-acts .btn{min-height:44px;padding:0 22px}.tb-acts .call{padding:0 12px;border-radius:99px}
+.table.done{background:var(--selected);border-color:var(--action);flex-wrap:nowrap}.table.done>.tick{position:static;flex:none}.table.done p{outline:0;flex:1}.table.done p b,.table.done p span{display:block}.table.done p b{color:#000;font-size:16px;line-height:20px}.table.done p span{color:var(--text2)}
+.sv-buy .tb-f{justify-content:space-between}.sv-buy .tb-times button{padding:0 9px}.sv-dish{font-size:16px}
+/* The small map opens across the whole pop-up. */
+.mapsize{position:absolute;right:12px;top:12px;width:44px;height:44px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--action);z-index:2}.mapsize:hover{background:var(--selected);border-color:var(--action)}
+.near .mapbox{cursor:zoom-in}.canvas{user-select:none}.maptype{z-index:2}
+.place.big{grid-template-columns:minmax(0,1fr)}.place.big .pl-main{display:none}
+@media(min-width:1001px) and (max-width:1199px){.spot-row{gap:12px}.spot-in{padding-inline:10px}.spot-acts{padding-inline:10px}.spot .svc-go{padding:0 12px}}
+@media(max-width:1000px){.spot-row{max-height:none}.spot>.art{flex:none;height:110px}}
+@media(max-width:700px){.spot-row{grid-template-columns:1fr}.table.done{flex-wrap:wrap}}
+@media(min-width:1001px) and (max-height:760px){.spot>.art{min-height:56px;flex-basis:56px;padding:6px}.spot-in{padding-block:8px 4px;line-height:18px}.spot ul{margin:4px 0;padding-top:4px}.spot-acts{padding-bottom:8px}.table{padding-block:6px}}
+#showPlan{min-height:44px;font-size:16px}
+.tb-n button,.tb-times button{text-align:center}.spot .price{display:flex;align-items:baseline;gap:5px}.spot .price .rate{margin-left:auto;font-weight:700;font-size:14px}
+@media(min-width:1001px){.pl-main:has(.spots){gap:14px}.pl-main:has(.spots) .pl-about>.art{height:144px;padding:12px}.pl-main:has(.spots) .pl-about dl>div{padding:3px 0;line-height:17px}.spots>p{margin-bottom:10px}}
+/* Opened up, the map keeps only the day names, so the route gets the room. */
+.place.big .days{grid-auto-columns:minmax(150px,300px)}.place.big :is(.scene,.stop,.rode){display:none}.place.big .day{padding-block:6px}.place.big .day-h>span:last-child{padding-bottom:0}
+.tag[aria-current]{border-color:var(--action);box-shadow:0 0 0 1px var(--action)}
+@media(min-width:1001px){.pl-main:has(.table){gap:12px;padding-bottom:8px}.pl-main:has(.table) .pl-about>.art{height:128px;padding:8px}.pl-main:has(.table) .spot>.art{min-height:62px;flex-basis:62px;padding:6px}.pl-main:has(.table) .spots{padding-top:0}.pl-main:has(.table) .spot-acts{padding-bottom:10px}.pl-main:has(.table) .spot-in{padding-block:10px 6px}}

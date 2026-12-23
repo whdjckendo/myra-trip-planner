@@ -20,10 +20,10 @@ const PLACE = {
 };
 const PLACE_OF = [[/Haridwar station|Train home/, 'station'], [/Haridwar|Drive home/, 'haridwar'], [/Dehradun/, 'airport'], [/Get off|Bus home/, 'busstand'], [/Check in|Slow afternoon/, 'stay'], [/Parmarth/, 'parmarth'], [/Lunch/, 'lunch'], [/Triveni/, 'triveni'], [/Shivpuri/, 'shivpuri'], [/walk/, 'walk'], [/Neer Garh/, 'neer'], [/Beatles/, 'beatles'], [/Kunjapuri/, 'kunjapuri'], [/Yoga/, 'yoga'], [/Ram Jhula/, 'market']];
 const placeOf = label => PLACE_OF.find(p => p[0].test(label))[1];
-const placeName = id => id === 'lunch' && cafe() ? 'The Arches Cafe' : PLACE[id][0];
-const placeArt = id => id === 'stay' ? P.c.stay : PLACE[id][1];
+const placeName = id => id === 'lunch' ? eatAt().name : PLACE[id][0];
+const placeArt = id => id === 'stay' ? P.c.stay : id === 'lunch' ? eatAt().art : PLACE[id][1];
 // The part of a stop's label that names the place is shown as a link.
-const PLACE_WORDS = /Haridwar station|Haridwar|Dehradun|Rishikesh|Tapovan|Parmarth Niketan|Triveni Ghat|The Arches Cafe|the river$|Shivpuri|riverside walk|Neer Garh waterfall|Beatles Ashram|Kunjapuri temple|Ram Jhula market|Delhi/;
+const PLACE_WORDS = /Haridwar station|Haridwar|Dehradun|Rishikesh|Tapovan|Parmarth Niketan|Triveni Ghat|The Arches Cafe|Riverside cafe|Banyan Thali House|Jhula Pizza Garden|Little Lhasa Kitchen|the river$|Shivpuri|riverside walk|Neer Garh waterfall|Beatles Ashram|Kunjapuri temple|Ram Jhula market|Delhi/;
 // The arrow stays attached to the last word, so it never wraps onto a line of its own.
 const stopLink = label => { const t = label.replace(PLACE_WORDS, '<em>$&</em>'), cut = t.replace(/<\/?em>$/, '').lastIndexOf(' ') + 1, open = t.lastIndexOf('<em>') < cut && t.indexOf('</em>') > cut; return `${t.slice(0, cut)}${open ? '</em>' : ''}<span class="keep">${open ? '<em>' : ''}${t.slice(cut)}${CHEV}</span>`; };
 
@@ -34,7 +34,7 @@ const clock = m => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2
 
 // Every ride between two stops of the current plan, in order.
 function rides() {
-  const D = dayPlan(cafe()), list = [];
+  const D = dayPlan(snap()), list = [];
   D.forEach((d, i) => d.stops.forEach((s, j) => {
     const from = placeOf(s[0]), next = d.stops[j + 1], last = i === D.length - 1;
     const to = next ? placeOf(next[0]) : from === 'stay' || last ? null : 'stay';
@@ -74,6 +74,7 @@ const rideText = r => `${placeName(r.from)} to ${placeName(r.to)}`;
 const kindWord = s => s.kind === 'rent' ? (s.i === 2 ? 'Bicycle' : s.i ? 'Motorcycle' : 'Scooter') : 'Bus';
 // "Train to Haridwar, then cab" becomes "then bus" once a bus replaces that cab.
 function bookingName(k, o = pick(k)) {
+  if (k === 'activity' && P.c.activity === 'raft' && o === pick(k) && rafter()) return `Rafting with ${rafter().name}`;
   const r = k === 'transport' && o === pick(k) && added(P.c).find(x => SHARE[x.from]);
   return r ? o.n.replace('then cab', `then ${lower(kindWord(r.s))}`) : o.n;
 }
@@ -86,21 +87,24 @@ const TICK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
 const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
 function openPlace(k, j, kind = null) {
-  const D = dayPlan(cafe()), at = D.findIndex(d => d.k === k), d = D[at], s = d && d.stops[j];
+  const D = dayPlan(snap()), at = D.findIndex(d => d.k === k), d = D[at], s = d && d.stops[j];
   if (!s) return render();
-  const id = placeOf(s[0]), info = PLACE[id], r = rideAt(k, j);
+  const id = placeOf(s[0]), info = id === 'lunch' && eatAt().info ? [0, 0, ...eatAt().info] : PLACE[id], spot = spotAt(id, d, j), r = spot ? null : rideAt(k, j);
   Object.assign(X, { day: k, j, kind }); view = 'place'; P.day = null;
-  show(`<div class="place"><section class="map near ${X.sat ? 'sat' : ''}" aria-label="Map around ${placeName(id)}">${canvasHTML(D, [[placeName(id), s[2][0], s[2][1] + 21, 'm', id === 'lunch' && cafe(), id]])}
+  show(`<div class="place"><section class="map near ${X.sat ? 'sat' : ''}" aria-label="Map around ${placeName(id)}">${canvasHTML(D, [[placeName(id), s[2][0], s[2][1] + 21, 'm', id === 'lunch' && snap(), id]])}
       <div class="maptype" role="group" aria-label="Map type"><button aria-pressed="${!X.sat}" data-sat="">Simplified</button><button aria-pressed="${X.sat}" data-sat="1">Satellite</button></div>
       <div class="days">${dayHTML(d, at, j)}</div></section>
     <section class="pl-main"><header><h1 tabindex="-1">${placeName(id)}</h1><p>Based on Google reviews of travellers (sample)</p></header>
-      <div class="pl-about">${id === 'lunch' && cafe() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(placeArt(id))}<dl>${info.slice(2).map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl></div>
-      ${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section></div>`);
+      <div class="pl-about">${id === 'lunch' && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(placeArt(id))}<dl>${info.slice(2).map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl></div>
+      ${spot ? spotHTML(spot) : ''}${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section></div>`);
   $('.canvas').dataset.at = s[2];
   $('.canvas').insertAdjacentHTML('beforeend', `<b class="daymark" style="left:${s[2][0]}px;top:${s[2][1] - 18}px">Day ${at + 1}</b>`);
   fitMap(); wireDays();
-  $$('[data-sat]').forEach(b => b.onclick = () => { X.sat = !!b.dataset.sat; $('.near').classList.toggle('sat', X.sat); $$('[data-sat]').forEach(x => x.setAttribute('aria-pressed', !!x.dataset.sat === X.sat)); });
+  wireSat(); wireMap(); if (spot) wireSpot(spot);
   if (r) paintOpts(r);
+}
+function wireSat() {
+  $$('[data-sat]').forEach(b => b.onclick = () => { X.sat = !!b.dataset.sat; $('.map').classList.toggle('sat', X.sat); $$('[data-sat]').forEach(x => x.setAttribute('aria-pressed', !!x.dataset.sat === X.sat)); });
 }
 
 // A dashed route that draws itself and ends in a cross. Each use needs its own id.
@@ -143,19 +147,20 @@ function paintService() {
   const { r, s } = shown, bus = s.kind === 'bus', has = P.adds[r.key], on = has && has.kind === s.kind && has.i === s.i, share = cabShare(r);
   home.hidden = true; page.hidden = false;
   navs.forEach(n => { const cur = n.textContent === (bus ? 'Buses' : 'More'); n.classList.toggle('current', cur); cur ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
-  const facts = bus ? [['Pick-up point', `Main gate, ${placeName(r.from)}. Be there 10 minutes early.`], ['Drop-off point', placeName(r.to)], ['Luggage', 'One bag and one backpack included'], ['Cancellation', 'Free until 2 hours before departure']]
+  const own = s.kind === 'raft' || s.kind === 'eat', facts = own ? s.facts : bus ? [['Pick-up point', `Main gate, ${placeName(r.from)}. Be there 10 minutes early.`], ['Drop-off point', placeName(r.to)], ['Luggage', 'One bag and one backpack included'], ['Cancellation', 'Free until 2 hours before departure']]
     : [['Pick-up point', `Near ${placeName(r.from)}`], ['Return', 'Same place, by 8:00 pm'], ['What to bring', s.i === 2 ? 'Any photo ID' : 'Driving licence and a photo ID'], ['Included', s.i === 2 ? 'Helmet and lock' : 'Two helmets. Fuel is extra.']];
-  page.innerHTML = `<div class="sv-top"><div class="wrap"><button class="link" id="svBack"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>Back to Myra</button><h1 tabindex="-1">${s.name}</h1><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p></div></div>
+  page.innerHTML = `<div class="sv-top"><div class="wrap"><button class="link" id="svBack"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>Back to Myra</button><h1 tabindex="-1">${s.name}</h1><p>${own ? s.under : rideText(r)}, ${r.day.name} ${r.day.date}</p></div></div>
     <div class="wrap sv"><div class="sv-main">
-      <section class="sv-card sv-head">${art(s.kind === 'bus' ? 'bus' : 'scooter')}<div><h2>${s.what}</h2><p><b class="rate">${s.rate} out of 5</b> Sample rating</p>
-        ${bus ? `<ol class="sv-time"><li><b>${clock(s.dep)}</b>${placeName(r.from)}</li><li class="dur">${s.ride} min</li><li><b>${clock(s.arr)}</b>${placeName(r.to)}</li></ol>` : `<ol class="sv-time"><li><b>${clock(s.dep)}</b>Pick up near ${placeName(r.from)}</li><li class="dur">1 day</li><li><b>8:00 pm</b>Return</li></ol>`}</div></section>
+      <section class="sv-card sv-head">${s.kind === 'eat' && !s.i && cafe() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(own ? s.art : bus ? 'bus' : 'scooter')}<div><h2>${s.what}</h2><p><b class="rate">${s.rate} out of 5</b> Sample rating</p>
+        ${own ? s.when : bus ? `<ol class="sv-time"><li><b>${clock(s.dep)}</b>${placeName(r.from)}</li><li class="dur">${s.ride} min</li><li><b>${clock(s.arr)}</b>${placeName(r.to)}</li></ol>` : `<ol class="sv-time"><li><b>${clock(s.dep)}</b>Pick up near ${placeName(r.from)}</li><li class="dur">1 day</li><li><b>8:00 pm</b>Return</li></ol>`}</div></section>
       <section class="sv-card"><h2>Good to know</h2><dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl></section></div>
     <aside class="sv-card sv-buy">${!on && isDown(r, s) ? `<div class="oops" role="alert">${deadEnd('drawnOut')}<p tabindex="-1">Sorry, the service is unavailable.</p></div>
-      <button class="btn" id="svMore">See more options on Myra</button>` : `<p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${on ? 'This is in your itinerary.' : has ? 'This replaces the service you added for this ride.' : share ? `Replaces the ${rs(share)} cab in your plan.` : 'Added to your trip total.'}</p>
+      <button class="btn" id="svMore">See more options on Myra</button>` : s.kind === 'eat' ? eatBuy(r, s) : `<p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${on ? 'This is in your itinerary.' : s.kind === 'raft' ? `Replaces the ${rs(has ? rafter().p : DATA.activity.opts.raft.p)} rafting in your plan.` : has ? 'This replaces the service you added for this ride.' : share ? `Replaces the ${rs(share)} cab in your plan.` : 'Added to your trip total.'}</p>
       <button class="btn" id="svAdd">${on ? 'Remove from itinerary' : 'Add to itinerary'}</button><button class="btn quiet" id="svMore">See more options on Myra</button>
       <button class="call" data-call="${s.name}">${CALL}<span>Call</span></button>`}</aside></div>`;
   const leave = what => () => { after = what; history.back(); };
   $('#svBack').onclick = $('#svMore').onclick = leave('more');
+  if (s.kind === 'eat') wireTable(page);
   if ($('#svAdd')) $('#svAdd').onclick = !on && s.name === FULL ? () => { down.add(`${r.key} ${s.name}`); paintService(); $('.oops p', page).focus({ preventScroll: true }); } : leave(on ? 'remove' : 'add');
   wireCalls(page);
 }
@@ -166,9 +171,10 @@ addEventListener('popstate', () => {
   page.hidden = true; page.innerHTML = ''; home.hidden = false;
   navs.forEach(n => { n.classList.toggle('current', n === navFirst); n === navFirst ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
   if (what === 'home') return;
-  if (what === 'add') { P.adds[r.key] = { kind: s.kind, i: s.i }; save(); }
+  if (what === 'add') { P.adds[r.key] = { kind: s.kind, i: s.i }; if (s.kind === 'eat') P.adds.table = { ...T }; save(); }
   if (what === 'remove') removeRide(r.key);
   dlg.showModal(); openPlace(X.day, X.j, X.kind);
+  if (s.kind === 'eat' && what === 'add') return tableBooked();
   focusOn(`.svc[data-i="${s.i}"] .svc-go`);
   if (what === 'remove') toast('Removed from your itinerary.');
   if (what === 'add') { const card = $(`.svc[data-i="${s.i}"]`); card.scrollIntoView({ block: 'nearest' }); setTimeout(() => cheer(card), 260); toast(`${s.name} is in your itinerary.`); }
