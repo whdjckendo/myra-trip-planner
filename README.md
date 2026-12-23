@@ -2,7 +2,7 @@
 
 A clickable prototype of an AI trip planner that builds a weekend in Rishikesh within a budget.
 
-This is a student design concept. It is not affiliated with or endorsed by MakeMyTrip, whose name, logo and images belong to their owners.
+This is a student design concept. It is not affiliated with or endorsed by MakeMyTrip, whose name, logo and images belong to their owners. The Myntra offer on the review page is part of the concept, not a real one.
 
 ## Try it
 
@@ -10,6 +10,7 @@ This is a student design concept. It is not affiliated with or endorsed by MakeM
 2. Answer Myra's questions, or describe the trip in your own words.
 3. Choose **Show complete itinerary** at any point. Myra says what she will assume.
 4. Compare plans, swap any booking, answer more questions, or ask Myra to "make it cheaper" or "make it 4 days".
+5. Choose **Review and book** to see each day, swap parts of the trip or compare plans.
 
 ## What is simulated
 

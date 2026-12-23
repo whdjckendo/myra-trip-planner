@@ -137,7 +137,7 @@ function show(html, wide) {
   timers.forEach(clearTimeout); timers = [];
   const was = dlg.open && dlg.getBoundingClientRect();
   if (resizing) resizing.cancel();
-  dlg.classList.toggle('wide', !!wide);
+  dlg.classList.toggle('wide', wide === true); dlg.classList.toggle('mid', wide === 'mid');
   stage.innerHTML = html; stage.scrollTop = 0;
   $('#restart').hidden = view === 'start';
   // The pop-up fits its content, so ease between heights instead of jumping.
@@ -440,7 +440,7 @@ function adapt(keys) {
   } else P.say = `That takes you ${rs(over)} over your limit. Try “make it cheaper”.`;
 }
 
-function choose(c, say) { P.undo = { ...P.c }; P.c = { ...P.c, ...c }; P.say = say || ''; render(); }
+function choose(c, say) { P.undo = { ...P.c }; P.c = { ...P.c, ...c }; P.say = say || ''; view === 'review' ? review() : render(); }
 
 function render() {
   view = 'plan'; save();
@@ -560,17 +560,57 @@ function paintDay() {
   $$('[data-d]').forEach(e => e.classList.toggle('dim', !!P.day && e.dataset.d !== P.day));
 }
 
-/* ---------- Review ---------- */
+/* ---------- Review: check the trip, swap parts of it or compare plans ---------- */
+const V = {}; // which optional panels are open
+const DRESS = [['jacket', 'Warm layers', 'For cold December mornings'], ['kurta', 'Cotton kurtas', 'For the evening aarti']];
 function review() {
-  view = 'review';
-  const now = items().filter(k => k !== 'food' && pick(k).p), t = total(P.c), book = now.reduce((s, k) => s + cost(k, P.c[k]), 0), over = limit() === null ? 0 : t - limit();
-  show(`<div class="step"><div><h1>Review your trip</h1><p class="lead">Rishikesh, ${dateRange(days())}.${isGroup() ? " Prices are per person." : ""} Nothing is booked until you confirm.</p></div>
-    <ul class="review">${now.map(k => `<li>${art(artOf(k))}<span>${pick(k).n}<small>${whyOf(k)}</small></span><b>${rs(cost(k, P.c[k]))}</b></li>`).join('')}
-    <li>${art('food')}<span>Food and local travel<small>Not part of this booking. You pay as you go.</small></span><b>${rs(cost('food', P.c.food))}</b></li>
-    <li><b>To book now</b><b>${rs(book)}</b></li></ul>
-    ${over > 0 ? `<p class="over" style="color:var(--error);font-weight:700">With food and local travel, this is ${rs(over)} over your ${rs(limit())} limit.</p>` : ''}
-    <div class="acts"><button class="btn" id="book">Book for ${rs(book)}</button><button class="link" id="back">Back to the plan</button></div></div>`);
+  const again = view === 'review', at = again && $('.rv-list') ? [$('.rv-list').scrollTop, stage.scrollTop] : [0, 0];
+  if (!again) { V.plans = V.transport = V.activity = V.food = false; P.say = ''; P.undo = null; }
+  view = 'review'; save();
+  const n = days(), t = total(P.c), all = plans(), over = limit() === null ? 0 : t - limit();
+  const book = items().filter(k => k !== 'food').reduce((s, k) => s + cost(k, P.c[k]), 0);
+  const gap = d => d === 0 ? 'Same price' : `${rs(Math.abs(d))} ${d < 0 ? 'less' : 'more'}`;
+  // The closest alternatives by price come first.
+  const others = k => Object.keys(DATA[k].opts).filter(v => v !== P.c[k]).map(v => [v, cost(k, v) - cost(k, P.c[k])]).sort((x, y) => Math.abs(x[1]) - Math.abs(y[1]));
+  const swaps = (k, max) => `<div class="rv-swaps" role="group" aria-label="Swap for">${others(k).slice(0, max).map(([v, d]) => { const o = DATA[k].opts[v], name = k === 'food' ? o.d : o.n;
+    return `<button class="rv-card" data-swap="${k}" data-v="${v}">${art(artOf(k, v), 'top')}<b>${name}</b>${k === 'food' ? '' : `<span>${o.d}</span>`}<strong>${gap(d)}</strong></button>`; }).join('')}</div>`;
+  const row = (k, sub, link = '') => `<div class="rv-row">${art(artOf(k))}<div><b>${pick(k).n}</b>${sub ? `<span>${sub}</span>` : ''}</div>${link}<strong>${rs(cost(k, P.c[k]))}</strong></div>`;
+  const toggle = (k, closed, open) => `<button class="link" data-panel="${k}" aria-expanded="${!!V[k]}">${V[k] ? open : closed}</button>`;
+  const act = pick('activity'), isAct = s => /^(Rafting|Guided riverside)/.test(s[0]);
+  const day = (d, i) => {
+    const has = d.k === 'sat', stops = [...d.stops];
+    if (has && P.c.activity === 'none') stops.splice(n === 1 ? 1 : 0, 0, ['Free morning', 'Before lunch', null]);
+    return `<section class="rv-day" style="--c:var(--${d.k})"><h2><i></i>Day ${i + 1}: ${d.name}<span>${d.date}</span></h2><ol class="rv-stops">${stops.map(s => {
+      const swap = has && (isAct(s) || !s[2]);
+      return `<li class="rv-card">${/Lunch/.test(s[0]) && cafe() ? '<img class="art top photo" src="assets/cafe.jpg" alt="">' : art(s[2] ? stopArt(s[0]) : 'relax', 'top')}<time>${s[1]}</time><b>${s[0]}</b>${swap ? `<div>${act.p ? `<strong>${rs(act.p)}</strong>` : ''}${toggle('activity', act.p ? 'Change' : 'Add an activity', 'Close')}</div>` : ''}</li>`; }).join('')}</ol>${has && V.activity ? swaps('activity') : ''}</section>`;
+  };
+  show(`<div class="rv"><button class="link rv-back" id="back">Back to the map</button>
+    <section class="rv-main"><header><h1>Want to change anything?</h1><p class="lead">Rishikesh, ${dateRange(n)}.${isGroup() ? ' Prices are per person.' : ''} Nothing is booked until you confirm.</p></header>
+      <div class="rv-list" tabindex="0" role="region" aria-label="Your trip">
+        ${V.plans ? `<section class="rv-plans" aria-label="Compare plans"><h2>Compare plans</h2><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></section>` : ''}
+        <section>${row('transport')}<div class="rv-choice">${swaps('transport', V.transport ? 3 : 2)}${toggle('transport', 'Choose different transport', 'Show fewer')}</div></section>
+        ${nights() ? `<section>${row('stay', `${nights()} ${nights() === 1 ? 'night' : 'nights'}, ${n} days`)}<div class="rv-choice">${swaps('stay')}</div></section>` : ''}
+        ${dayPlan(cafe()).map(day).join('')}
+        <section>${row('food', 'Not part of this booking. You pay as you go.', toggle('food', 'Change', 'Close'))}${V.food ? `<div class="rv-choice">${swaps('food')}</div>` : ''}</section>
+      </div>
+      <footer>${P.say ? `<p class="says" role="status">${P.say}${P.undo ? ' <button class="link" id="undo">Undo</button>' : ''}</p>` : ''}
+        <p class="rv-sum">To book now <b>${rs(book)}</b><span class="${over > 0 ? 'bad' : ''}">${rs(t)} with food and local travel${over > 0 ? `, ${rs(over)} over your limit` : ''}</span></p>
+        <button class="link" data-panel="plans" aria-expanded="${!!V.plans}">${V.plans ? 'Hide plans' : 'Compare different plans'}</button><button class="btn" id="book">Go ahead to booking</button></footer></section>
+    <aside class="rv-dress"><h2>Want to dress for Rishikesh?</h2><p>Shop on Myntra for exclusive discounts for customers booking their trip with us.</p>
+      <div>${DRESS.map(d => `<button class="rv-card" data-inert>${art(d[0], 'top')}<b>${d[1]}</b><span>${d[2]}</span></button>`).join('')}</div><small>Design concept, not a real offer.</small></aside></div>`, 'mid');
+  $('.rv-list').scrollTop = at[0]; stage.scrollTop = at[1];
   $('#back').onclick = render;
+  $$('[data-panel]').forEach(b => b.onclick = () => {
+    const k = b.dataset.panel; V[k] = !V[k]; review();
+    if (k === 'plans' && V.plans) { $('.rv-list').scrollTop = 0; if (matchMedia('(max-width:1000px)').matches) $('.rv-plans').scrollIntoView(); focusOn('[data-plan]'); } else focusOn(`[data-panel=${k}]`);
+  });
+  $$('[data-swap]').forEach(b => b.onclick = () => {
+    const { swap: k, v } = b.dataset, was = P.c[k], o = DATA[k].opts[v]; if (k === 'activity') V.activity = false;
+    choose({ [k]: v }, `${k === 'food' ? o.d : o.n}: now in your plan.`);
+    focusOn(`[data-swap=${k}][data-v=${was}]`); if (k === 'activity') focusOn('[data-panel=activity]');
+  });
+  $$('[data-plan]').forEach(b => b.onclick = () => { const k = b.dataset.plan; choose(all[k].c, `You’re now on the “${all[k].n}” plan.`); focusOn(`[data-plan=${k}]`); });
+  if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = 'Changed back.'; review(); focusOn('#book'); };
   $('#book').onclick = () => {
     show(`<div class="finish"><canvas class="burst" aria-hidden="true"></canvas><div class="step"><button class="fan" id="fan" aria-label="Fan the tickets again">${tickets()}</button>
       <div><h1>Enjoy your trip!</h1><p class="lead">This is a prototype, so nothing was booked and no payment was taken.</p></div>
