@@ -562,7 +562,64 @@ function review() {
     <div class="acts"><button class="btn" id="book">Book for ${rs(book)}</button><button class="link" id="back">Back to the plan</button></div></div>`);
   $('#back').onclick = render;
   $('#book').onclick = () => {
-    show(`<div class="step">${art('ticket', 'pack')}<div><h1>That’s the end of the prototype</h1><p class="lead">Nothing was booked and no payment was taken. In the real product, payment would come next.</p></div><div class="acts"><button class="btn" id="again">Plan another trip</button><button class="link" id="back">Back to the plan</button></div></div>`);
+    show(`<div class="finish"><canvas class="burst" aria-hidden="true"></canvas><div class="step"><button class="fan" id="fan" aria-label="Fan the tickets again">${tickets()}</button>
+      <div><h1>Enjoy your trip!</h1><p class="lead">This is a prototype, so nothing was booked and no payment was taken.</p></div>
+      <div class="acts"><button class="btn" id="again">Plan another trip</button><button class="link" id="back">Back to the plan</button></div></div></div>`);
     $('#again').onclick = () => start(); $('#back').onclick = render;
+    $('#fan').onclick = celebrate;
+    celebrate();
   };
+}
+
+/* The last screen: tickets fan out while ribbons and sparkles rise from the bottom centre. */
+const INK = '#0b0f14';
+function tickets() {
+  const edge = 'M0 10H176V36a9 9 0 0 0 0 18V84H0V54a9 9 0 0 0 0-18z';
+  const bars = '<path d="M144 30V84" stroke-dasharray="4 4"/><path d="M152 42V76M156 42V76M162 42V76M167 42V76" stroke-width="2.6"/>';
+  const word = (x, y, t, s, c) => `<text x="${x}" y="${y}" font-family="Lato,Arial,sans-serif" font-weight="900" font-size="${s}" fill="${c}" stroke="none">${t}</text>`;
+  const one = (paper, band, inside) => `<svg viewBox="-2 8 180 78" aria-hidden="true"><g stroke="${INK}" stroke-width="1.6"><path d="${edge}" fill="${paper}"/><path d="M0 10H176V30H0z" fill="${band}"/>${inside}${bars}</g></svg>`;
+  const lines = '<path d="M12 48H76M12 60H124M12 72H62" stroke-width="3"/>';
+  return one('#0f7bff', '#fff', lines) + one('#ffd08a', '#eb2026', lines)
+    + one('#fff', '#ff5310', word(10, 25, 'ONE TRIP', 12, '#fff') + word(12, 60, 'DEL', 22, INK) + word(84, 60, 'RISH', 22, INK)
+      + '<path d="M58 53h18M71 48l5 5-5 5" fill="none" stroke-width="2.4"/><path d="M12 72H62M84 72H124" stroke-width="3"/>');
+}
+let burst = 0;
+function celebrate() {
+  const fan = $('#fan'), cv = $('.burst'), run = ++burst;
+  fan.classList.remove('open'); void fan.offsetWidth;
+  setTimeout(() => fan.classList.add('open'), 180);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2), g = cv.getContext('2d');
+  cv.width = w * dpr; cv.height = h * dpr;
+  const R = (a, b) => a + Math.random() * (b - a), colours = ['#0f7bff', '#ff5310', '#eb2026', '#ffd08a', '#8fc7ad'];
+  const reach = Math.min(w * .46, 560), small = w < 700;
+  const bits = Array.from({ length: small ? 46 : 84 }, (_, i) => {
+    const side = R(-1, 1), ribbon = i % 5 < 2;
+    return { ribbon, dx: side * reach, dy: h * R(.35, 1) * (1 - Math.abs(side) * .25), wait: R(0, 420), life: R(1700, 2700),
+      colour: colours[Math.floor(R(0, colours.length))], turn: R(-1, 1), size: ribbon ? R(52, 96) * (small ? .75 : 1) : R(7, 17), phase: R(0, 6.3) };
+  });
+  const star = s => { g.beginPath(); for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2; g[k ? 'lineTo' : 'moveTo'](Math.cos(t) * s, Math.sin(t) * s); g.quadraticCurveTo(0, 0, Math.cos(t + Math.PI / 2) * s, Math.sin(t + Math.PI / 2) * s); } g.closePath(); };
+  const ribbon = (b, t) => {
+    const at = k => [Math.sin(k * .46 + b.phase + t * 5) * 8, (k - 12.5) * b.size / 25];
+    // Outline first, then the colour, so the ribbon matches the illustrations.
+    for (const [wide, colour] of [[9, INK], [6.4, b.colour]]) { g.beginPath(); for (let k = 0; k <= 25; k++) g[k ? 'lineTo' : 'moveTo'](...at(k)); g.lineWidth = wide; g.strokeStyle = colour; g.stroke(); }
+  };
+  g.lineJoin = 'round'; let t0;
+  const frame = now => {
+    if (run !== burst || !cv.isConnected) return;
+    t0 = t0 ?? now; let alive = false;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    for (const b of bits) {
+      const t = (now - t0 - 260 - b.wait) / b.life;
+      if (t >= 1) continue; alive = true; if (t <= 0) continue;
+      const go = 1 - Math.pow(1 - t, 3);
+      g.save(); g.globalAlpha = t < .6 ? 1 : (1 - t) / .4;
+      g.translate(w / 2 + b.dx * go + Math.sin(t * 6 + b.phase) * 8, h + 40 - (b.dy + 40) * go);
+      if (b.ribbon) { g.rotate(b.dx / reach * .7 + b.turn * t * 1.4); ribbon(b, t); }
+      else { const s = b.size * (.65 + .35 * Math.sin(t * 16 + b.phase)); g.rotate(b.turn * t * 2); star(s); g.fillStyle = b.colour; g.fill(); g.lineWidth = 1.3; g.strokeStyle = INK; g.stroke(); }
+      g.restore();
+    }
+    if (alive) requestAnimationFrame(frame); else g.clearRect(0, 0, w, h);
+  };
+  requestAnimationFrame(frame);
 }
