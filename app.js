@@ -17,6 +17,20 @@ function toast(msg) {
 
 // Illustrations are decorative: the label next to each one says the same thing.
 const art = (n, cls = '') => `<img class="art ${cls}" src="assets/art/${n}.svg" alt="">`;
+// The solo and group pictures are drawn in the page, so each bag can hop while its shadow stays on the ground.
+const BAG = ([x, y, s, main, dark, trim, bottle]) => `<g class="bag" transform="translate(${x} ${y}) scale(${s})"><path class="bag-shade" d="M-28 5L34 15 98-13 50-28z" fill="#0b0f14"/><g class="bag-body">
+  <path d="M-32-70C-54-62-54-24-34-10" stroke-width="10"/><path d="M-32-70C-54-62-54-24-34-10" stroke="${trim}" stroke-width="6"/>
+  <path d="M-10-88q0-15 13-15t13 15" stroke-width="7"/><path d="M-10-88q0-15 13-15t13 15" stroke="${trim}" stroke-width="3.4"/>
+  <path d="M43-60v-8h8v8z" fill="#fff"/><path d="M40-55q0-5 5-5h4q5 0 5 5v30H40z" fill="${bottle}"/><path d="M36-34H57V-3Q57 5 49 5H36z" fill="${dark}"/>
+  <path d="M-36-6V-60Q-36-90-8-90H14Q42-90 42-60V-6Q42 8 28 8H-22Q-36 8-36-6z" fill="${main}"/><path d="M33-80Q42-74 42-60V-6Q42 8 28 8H26Q34-30 33-80z" fill="${dark}" stroke="none"/><path d="M-36-6V-60Q-36-90-8-90H14Q42-90 42-60V-6Q42 8 28 8H-22Q-36 8-36-6z"/>
+  <path d="M-27-27Q-27-33-21-33H26Q32-33 32-27V-7Q32 0 25 0H-20Q-27 0-27-7z" fill="${trim}"/><path d="M-20-22H25"/><path d="M14-22v7" stroke-width="3.2"/>
+  <g class="bag-lid"><path d="M-40-58Q-40-92-8-92H14Q46-92 46-58V-56Q46-48 37-48H-31Q-40-48-40-56z" fill="${main}"/><path d="M36-82Q46-74 46-58V-56Q46-48 37-48H35Q39-64 36-82z" fill="${dark}" stroke="none"/><path d="M-40-58Q-40-92-8-92H14Q46-92 46-58V-56Q46-48 37-48H-31Q-40-48-40-56z"/>
+  <path d="M-21-72h8v32h-8zM19-72h8v32h-8z" fill="${trim}"/><path d="M-24-52H-10V-42H-24zM16-52H30V-42H16z" fill="#fff"/></g></g></g>`;
+const BAGS = {
+  solo: ['-58 -112 162 132', [[0, 0, 1, '#ff5310', '#c93a05', '#ffd08a', '#0f7bff']]],
+  group: ['-60 -122 226 152', [[46, -22, .8, '#0f7bff', '#0a58c2', '#b9d8ca', '#ffd08a'], [88, 8, .8, '#ffd08a', '#e5a955', '#ff5310', '#b9d8ca'], [-6, 6, .92, '#ff5310', '#c93a05', '#ffd08a', '#0f7bff']]]
+};
+const bags = n => `<svg xmlns="http://www.w3.org/2000/svg" class="art" viewBox="${BAGS[n][0]}" fill="none" stroke="#0b0f14" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${BAGS[n][1].map(BAG).join('')}</svg>`;
 
 /* ---------- Homepage ---------- */
 const dlg = $('#myra'), stage = $('#stage'), drop = $('#destDrop'), toField = $('#toField'), destInput = $('#destInput');
@@ -385,7 +399,7 @@ function wireSlider() {
 }
 const optionsHTML = k => k === 'motive' ? sliderHTML() : k === 'pick'
   ? `${art('calendar', 'pic')}<h2 tabindex="-1">How many days?</h2><div class="chips">${[2, 3, 4, 5].map(n => `<button class="chip" data-k="days" data-n="${n}">${n} days</button>`).join('')}</div>`
-  : `${QS[k].pic ? art(QS[k].pic, 'pic') : ''}<h2 tabindex="-1">${QS[k].q}</h2>${QS[k].note ? `<p>${QS[k].note}</p>` : ''}<div class="chips ${QS[k].art ? 'pics' : ''}">${QS[k].o.map((o, i) => `<button class="chip" data-k="${k}" data-o="${i}">${QS[k].art ? art(QS[k].art[i]) : ''}<span>${o[1]}</span></button>`).join('')}${k === 'place' && !log.some(e => e.places) ? '<button class="chip" id="suggest">Suggest places</button>' : ''}</div>`;
+  : `${QS[k].pic ? art(QS[k].pic, 'pic') : ''}<h2 tabindex="-1">${QS[k].q}</h2>${QS[k].note ? `<p>${QS[k].note}</p>` : ''}<div class="chips ${QS[k].art ? 'pics' : ''}">${QS[k].o.map((o, i) => `<button class="chip" data-k="${k}" data-o="${i}">${QS[k].art ? bags(QS[k].art[i]) : ''}<span>${o[1]}</span></button>`).join('')}${k === 'place' && !log.some(e => e.places) ? '<button class="chip" id="suggest">Suggest places</button>' : ''}</div>`;
 function wireOptions() {
   wireSlider();
   $$('[data-k]').forEach(b => b.onclick = () => answer(b.dataset.k, b.dataset.n ? +b.dataset.n : QS[b.dataset.k].o[b.dataset.o][0]));

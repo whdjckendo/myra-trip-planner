@@ -321,3 +321,13 @@ button.rv-card:hover{border-color:var(--action);background:#f8fbff}button.rv-car
 @media(max-width:1000px){.pl-opts{grid-template-columns:1fr}}
 @media(min-width:1001px) and (max-height:760px){.pl-main{gap:10px;padding-block:0 12px}.pl-main h1{font-size:24px;line-height:30px}.pl-about>.art{height:142px;padding:12px}.pl-about dl>div{padding:3px 0;line-height:17px}.pl-other>p{margin-bottom:10px}.pl-other h2{font-size:20px;line-height:24px}.near .scene{display:none}.near .day{padding-top:6px}
 .day,.day-h>span:last-child{gap:0;padding-bottom:4px}.day .stop{padding-block:2px;min-height:28px;line-height:16px}.day .rode{padding-block:0}}
+
+/* Solo or group: the bags hop on hover, land with a small squash and their lids flip up. Pressing pushes the card in. */
+.pics svg.art{stroke:#0b0f14;stroke-width:1.8;overflow:hidden}
+.pics .chip{transition:transform .15s ease-out,border-color .15s,box-shadow .15s}.pics .chip:hover{box-shadow:0 4px 12px rgb(0 0 0/.1)}.pics .chip:active{transform:scale(.97)}
+.bag-body{transform-origin:3px 8px}.bag-lid{transform-origin:-40px -52px}.bag-shade{transform-origin:10px 2px}
+.chip:is(:hover,:focus-visible) .bag-body{animation:hop .7s ease-out both}.chip:is(:hover,:focus-visible) .bag-lid{animation:lid .7s ease-out both}.chip:is(:hover,:focus-visible) .bag-shade{animation:hop-shade .7s ease-out both}
+.chip .bag:nth-child(1) *{animation-delay:.08s}.chip .bag:nth-child(2) *{animation-delay:.16s}.chip .bag:last-child *{animation-delay:0s}
+@keyframes hop{0%,100%{transform:none}12%{transform:scale(1.05,.93)}38%{transform:translateY(-11px) scale(.98,1.03) rotate(-2deg)}62%{transform:scale(1.05,.94)}80%{transform:translateY(-3px)}92%{transform:scale(1.01,.99)}}
+@keyframes lid{0%,30%,100%{transform:none}48%{transform:rotate(-7deg)}66%{transform:rotate(1.5deg)}}
+@keyframes hop-shade{0%,62%,100%{transform:none}38%{transform:scale(.86);opacity:.75}}
