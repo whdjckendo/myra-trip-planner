@@ -88,14 +88,24 @@ const QS = {
   type: { q: 'Who are you going with?', pic: 'suitcase', when: isGroup, o: [['friends', 'Friends'], ['family', 'Family'], ['colleagues', 'Colleagues']] },
   budget: { q: 'What is your budget?', pic: 'budget', note: 'Per person, for the whole trip.', o: [[{ max: 10000 }, 'Under ₹10,000'], [{ max: 20000 }, '₹10,000 to ₹20,000'], [{ max: null }, 'Over ₹20,000']] },
   days: { q: 'How many days do you have?', pic: 'calendar', o: [[1, 'Single day'], [3, 'Weekend'], [4, 'Christmas, 24 to 27 Dec'], ['pick', 'Choose number of days']] },
-  motive: { q: 'What is your motivation to travel?', art: ['relax', 'explore'], o: [['relax', 'To relax'], ['explore', 'To explore']] },
+  motive: { q: 'What is your motivation to travel?', slider: true, o: [] }, // 0 is all rest, 100 is all exploration
   stay: { q: 'What kind of stay do you like?', art: ['guest', 'cottage', 'hostel'], extra: true, when: () => days() > 1, o: [['guest', 'Women-safe with a hill view'], ['cottage', 'A private place'], ['hostel', 'A hostel, to save money']] },
   travel: { q: 'What matters most when getting there?', art: ['bus', 'flight', 'cab', 'train'], extra: true, o: [['bus', 'Lowest price'], ['flight', 'Shortest time'], ['cab', 'Door to door'], ['train', 'A balance of price and time']] }
 };
+const LEAN = ['Full rest', 'Mostly rest', 'A bit of both', 'Mostly exploring', 'Full exploration'];
+const lean = (v = A.motive) => v === undefined ? 3 : Math.round(v / 25); // one of five levels
+const leanActivity = () => ['none', 'walk', 'walk', 'raft', 'raft'][lean()];
+// What each level changes in the plan, for the number of days chosen so far.
+function leanNote(v) {
+  const l = lean(v), long = days() > 2;
+  return ['A free morning and no early starts.', 'A guided riverside walk, with no early starts.', `A guided riverside walk${long ? ' and a waterfall' : ''}.`,
+    `River rafting${long ? ' and a waterfall' : ''}.`, `River rafting${long ? ', a waterfall and a market' : ''}.`][l];
+}
+let lastLean = 50;
 const applies = k => !QS[k].when || QS[k].when();
 const left = ex => Object.keys(QS).filter(k => !!QS[k].extra === ex && applies(k) && A[k] === undefined);
 const nextQ = () => left(false)[0] || (extra ? left(true)[0] : null) || null;
-const labelOf = (k, v) => { const o = QS[k].o.find(x => JSON.stringify(x[0]) === JSON.stringify(v)); return o ? o[1] : k === 'days' ? `${v} days` : k === 'budget' ? (v.max === null ? 'No upper limit' : `Up to ${rs(v.max)}`) : String(v); };
+const labelOf = (k, v) => { if (k === 'motive') return LEAN[lean(v)]; const o = QS[k].o.find(x => JSON.stringify(x[0]) === JSON.stringify(v)); return o ? o[1] : k === 'days' ? `${v} days` : k === 'budget' ? (v.max === null ? 'No upper limit' : `Up to ${rs(v.max)}`) : String(v); };
 
 function readLimit(t) {
   const found = [], add = (n, k) => { const v = parseFloat(n.replace(/,/g, '')) * (k ? 1000 : 1); if (v >= 500) found.push(Math.round(v)); };
@@ -123,7 +133,7 @@ function parse(t) {
   const count = d ? +d[1] || NUM[d[1]] : n ? (+n[1] || NUM[n[1]]) + 1 : 0;
   if (count) { f.days = Math.min(5, Math.max(1, count)); if (count > 5) f.capped = true; }
   else if (/\b(single|one) day\b|\bday trip\b/.test(s)) f.days = 1; else if (/christmas|xmas/.test(s)) f.days = 4; else if (/weekend/.test(s)) f.days = 3;
-  if (/\b(relax|relaxing|unwind|peace|peaceful|calm|chill)\b/.test(s)) f.motive = 'relax'; else if (/\b(explore|exploring|adventure|rafting|trek|trekking|sightseeing)\b/.test(s)) f.motive = 'explore';
+  if (/\b(relax|relaxing|unwind|peace|peaceful|calm|chill)\b/.test(s)) f.motive = 25; else if (/\b(explore|exploring|adventure|rafting|trek|trekking|sightseeing)\b/.test(s)) f.motive = 75;
   if (/\b(private|cottage)\b/.test(s)) f.stay = 'cottage'; else if (/\b(hostel|dorm)\b/.test(s)) f.stay = 'hostel'; else if (/hill|women.?safe|safe for women/.test(s)) f.stay = 'guest';
   if (/\b(fly|flight|flying)\b/.test(s)) f.travel = 'flight'; else if (/\bbus\b/.test(s)) f.travel = 'bus'; else if (/\btrain\b/.test(s)) f.travel = 'train'; else if (/\b(cab|taxi)\b/.test(s)) f.travel = 'cab';
   return f;
@@ -239,7 +249,7 @@ const TASKS = [['train', 'Compare transport prices', 'Flights, trains, buses and
 let focusItem = null;
 
 function start(place) {
-  A = place ? { place } : {}; log = []; current = null; built = false; extra = false; focusItem = null; P.c = {}; view = 'start';
+  lastLean = 50; A = place ? { place } : {}; log = []; current = null; built = false; extra = false; focusItem = null; P.c = {}; view = 'start';
   S.text = ''; S.photo = null; S.gated = false;
   const last = loadLast();
   show(`<div class="step"><div class="hero-row"><div><h1>${place ? `Plan your ${place} trip with Myra` : 'Where are you going?'}</h1><p class="lead">${place ? 'Answer a few quick questions, or describe the whole trip in your own words.' : 'Pick a place, or describe the whole trip in your own words.'}</p>
@@ -294,7 +304,7 @@ function assumes() {
 const HEARD = {
   place: () => 'Rishikesh it is. I’ll plan it from Delhi.', who: v => v === 'solo' ? 'Solo trip, got it.' : 'A group trip. Two quick details.', size: v => `${v[0].toUpperCase() + v.slice(1)} people. Prices I show are per person.`,
   type: v => `Going with ${v === 'partner' ? 'your partner' : v}. Noted.`, budget: v => v.max === null ? 'No upper limit, then. I’ll still show what each part costs.' : `I’ll keep it under ${rs(v.max)} per person.`,
-  days: v => v === 1 ? 'A day trip on Saturday 26 December, with no stay to book.' : `${v} days, ${dateRange(v)}.`, motive: v => v === 'relax' ? 'I’ll keep the pace easy.' : 'I’ll fit in more to see and do.',
+  days: v => v === 1 ? 'A day trip on Saturday 26 December, with no stay to book.' : `${v} days, ${dateRange(v)}.`, motive: v => ['I’ll leave plenty of time to do nothing.', 'I’ll keep the pace easy.', 'I’ll mix rest with things to see.', 'I’ll fit in more to see and do.', 'I’ll fill the days with things to see and do.'][lean(v)],
   stay: () => 'I’ll match your stay to that.', travel: () => 'I’ll choose your transport on that basis.'
 };
 function answer(k, v) {
@@ -305,10 +315,26 @@ function answer(k, v) {
   if (view === 'plan') { P.say = `${HEARD[k](v)}${P.say ? ' ' + P.say : ''}`; P.undo = null; render(); focusOn('.better h2'); } else chat();
 }
 
-const optionsHTML = k => k === 'pick'
+const sliderHTML = () => `<h2 tabindex="-1">${QS.motive.q}</h2><div class="lean" style="--v:${lastLean}">
+  <div class="lean-art" aria-hidden="true"><span>${art('relax')}</span><span>${art('explore')}</span></div>
+  <input type="range" min="0" max="100" step="5" value="${lastLean}" aria-label="How much you lean from rest to exploration">
+  <div class="lean-ends"><span>Rest</span><span>Exploration</span></div>
+  <div class="lean-now"><p><b></b><span></span></p><button class="btn quiet" type="button">Use this mix</button></div></div>`;
+function wireSlider() {
+  const box = $('.lean'); if (!box) return;
+  const r = $('input', box), paint = () => {
+    const v = lastLean = +r.value, name = LEAN[lean(v)];
+    box.style.setProperty('--v', v); r.setAttribute('aria-valuetext', name);
+    $('.lean-now b', box).textContent = name; $('.lean-now span', box).textContent = leanNote(v);
+  };
+  r.oninput = () => { box.dataset.moved = 1; paint(); }; paint();
+  $('.lean-now .btn', box).onclick = () => answer('motive', +r.value);
+}
+const optionsHTML = k => k === 'motive' ? sliderHTML() : k === 'pick'
   ? `${art('calendar', 'pic')}<h2 tabindex="-1">How many days?</h2><div class="chips">${[2, 3, 4, 5].map(n => `<button class="chip" data-k="days" data-n="${n}">${n} days</button>`).join('')}</div>`
   : `${QS[k].pic ? art(QS[k].pic, 'pic') : ''}<h2 tabindex="-1">${QS[k].q}</h2>${QS[k].note ? `<p>${QS[k].note}</p>` : ''}<div class="chips ${QS[k].art ? 'pics' : ''}">${QS[k].o.map((o, i) => `<button class="chip" data-k="${k}" data-o="${i}">${QS[k].art ? art(QS[k].art[i]) : ''}<span>${o[1]}</span></button>`).join('')}${k === 'place' && !log.some(e => e.places) ? '<button class="chip" id="suggest">Suggest places</button>' : ''}</div>`;
 function wireOptions() {
+  wireSlider();
   $$('[data-k]').forEach(b => b.onclick = () => answer(b.dataset.k, b.dataset.n ? +b.dataset.n : QS[b.dataset.k].o[b.dataset.o][0]));
   const s = $('#suggest'); if (s) s.onclick = () => { me('Suggest places'); suggest(); };
 }
@@ -328,13 +354,19 @@ function chat(ask, typed) {
   wireOptions(); wirePrompt(typedReply, '', typed);
   $$('[data-place]').forEach(b => b.onclick = () => b.dataset.place === 'Rishikesh' ? answer('place', 'Rishikesh') : (me(b.dataset.place), say(`${b.dataset.place} isn’t ready in this prototype. I can plan Rishikesh from start to end.`), chat()));
   $$('[data-change]').forEach(b => b.onclick = () => change(b.dataset.change));
-  if ($('#showPlan')) $('#showPlan').onclick = itinerary;
+  if ($('#showPlan')) $('#showPlan').onclick = () => {
+    // A slider that was moved counts as an answer, even without pressing its button.
+    const moved = $('.lean[data-moved] input');
+    if (moved) { const v = +moved.value; take({ motive: v }); me(labelOf('motive', v), 'motive'); say(HEARD.motive(v), 'motive'); if (built) adapt(['motive']); }
+    itinerary();
+  };
   if ($('#askMore')) $('#askMore').onclick = () => { extra = true; chat(); };
   stage.scrollTop = stage.scrollHeight;
   if (!typed) focusOn('.turn h2');
 }
 function change(k) {
   const gone = k === 'who' ? ['who', 'size', 'type'] : [k];
+  if (k === 'motive' && A.motive !== undefined) lastLean = A.motive;
   gone.forEach(x => delete A[x]); log = log.filter(e => !gone.includes(e.k)); chat(k);
 }
 function typedReply(t, photo) {
@@ -388,7 +420,8 @@ function loadLast() {
 }
 function openLast() {
   const d = loadLast(); if (!d) return;
-  A = d.A; P.c = d.c; S.photo = d.cafe ? { src: 'assets/cafe.jpg', sample: true } : null; S.gated = built = true;
+  A = d.A; if (typeof A.motive === 'string') A.motive = A.motive === 'relax' ? 25 : 75;
+  P.c = d.c; S.photo = d.cafe ? { src: 'assets/cafe.jpg', sample: true } : null; S.gated = built = true;
   me('Reload last itinerary'); say('Here’s your last itinerary. Tell me what to change.');
   P.open = P.day = P.undo = null; P.say = 'Here’s your last itinerary, as you left it.'; render();
 }
@@ -431,7 +464,7 @@ const whyOf = (k, o = pick(k)) => k === 'stay' ? `${nights()} ${nights() === 1 ?
 const dorm = () => isGroup() ? 'a shared dorm' : 'a women-only dorm';
 // Three plans to compare, shaped by the answers so far.
 function plans() {
-  const activity = A.motive === 'relax' ? 'walk' : 'raft', transport = A.travel || 'train', food = 'mid';
+  const activity = leanActivity(), transport = A.travel || 'train', food = 'mid';
   return days() === 1 ? {
     best: { n: 'Best match', d: DATA.transport.opts[transport].d, c: { transport, stay: 'guest', activity, food } },
     cheap: { n: 'Lower cost', d: 'Bus and a walk', c: { transport: 'bus', stay: 'guest', activity: 'walk', food: 'low' } },
@@ -461,7 +494,7 @@ const lowestNote = () => total(LOWEST) > limit() ? `I couldn’t get this under 
 // Applies new answers to a plan that already exists, leaving the traveller's own swaps alone.
 function adapt(keys) {
   P.say = ''; P.undo = null; P.day = null;
-  if (keys.includes('motive')) P.c.activity = A.motive === 'relax' ? 'walk' : 'raft';
+  if (keys.includes('motive')) P.c.activity = leanActivity();
   if (keys.includes('stay')) P.c.stay = A.stay;
   if (keys.includes('travel')) P.c.transport = A.travel;
   if (P.open === 'stay' && !nights()) P.open = null;
@@ -549,10 +582,11 @@ function dayPlan(cafe) {
   const branch = { raft: 'M930 70C900 130 840 155 800 178S715 260 690 318L640 372L560 380', walk: 'M690 318L640 372L560 380', none: 'M560 380' }[act], town = 'L490 420L400 450';
   const doing = t => act === 'raft' ? [['Rafting from Shivpuri', t, [930, 70]]] : act === 'walk' ? [['Guided riverside walk', t, [690, 318]]] : [];
   const arrive = { k: 'fri', stops: [[...st.fri, st.at], ['Check in at Tapovan', '1:00 pm', [600, 270]], ['Evening aarti, Parmarth Niketan', '5:30 pm', [770, 370]]], route: st.pre + 'L430 360L520 290L600 270L657 304L717 339L770 370' };
-  const river = { k: 'sat', stops: [...doing('9:30 am'), [lunch, '1:30 pm', [560, 380]], ['Sunset at Triveni Ghat', '5:00 pm', [400, 450]]], route: branch + town };
-  const last = { k: 'sun', stops: [['Neer Garh waterfall', '8:00 am', [690, 130]], ['Beatles Ashram', '11:30 am', [800, 500]], [...st.sun, st.back]], route: 'M690 130L640 190L604 262L663 294L723 329L804 400L800 500L700 560L520 585L400 590L260 575' + st.end };
-  const hill = { k: 'ex1', stops: [['Sunrise at Kunjapuri temple', '6:15 am', [300, 170]], ['Slow afternoon near Tapovan', '2:00 pm', [645, 292]]], route: 'M300 170L520 290L600 270L645 292' };
-  const slow = { k: 'ex2', stops: [['Yoga class in Tapovan', '7:30 am', [560, 200]], ['Ram Jhula market', '4:00 pm', [490, 420]]], route: 'M560 200L600 270L660 300L690 318L640 372L560 380L490 420' };
+  const river = { k: 'sat', stops: [...doing('9:30 am'), [lunch, '1:30 pm', [560, 380]], ...(lean() === 4 && (n === 3 || n === 4) ? [['Ram Jhula market', '3:30 pm', [490, 420]]] : []), ['Sunset at Triveni Ghat', '5:00 pm', [400, 450]]], route: branch + town };
+  const easy = lean() < 2;
+  const last = { k: 'sun', stops: [...(easy ? [] : [['Neer Garh waterfall', '8:00 am', [690, 130]]]), ['Beatles Ashram', '11:30 am', [800, 500]], [...st.sun, st.back]], route: (easy ? 'M800 500' : 'M690 130L640 190L604 262L663 294L723 329L804 400L800 500') + 'L700 560L520 585L400 590L260 575' + st.end };
+  const hill = { k: 'ex1', stops: [[easy ? 'Kunjapuri temple' : 'Sunrise at Kunjapuri temple', easy ? '10:30 am' : '6:15 am', [300, 170]], ['Slow afternoon near Tapovan', '2:00 pm', [645, 292]]], route: 'M300 170L520 290L600 270L645 292' };
+  const slow = { k: 'ex2', stops: [['Yoga class in Tapovan', easy ? '10:00 am' : '7:30 am', [560, 200]], ['Ram Jhula market', '4:00 pm', [490, 420]]], route: 'M560 200L600 270L660 300L690 318L640 372L560 380L490 420' };
   // One- and two-day trips finish in town, so the way home starts from Triveni Ghat.
   const homeward = (arr, home) => [...arr, [lunch, n === 1 ? '2:30 pm' : '2:00 pm', [560, 380]], ['Triveni Ghat', n === 1 ? '5:00 pm' : '3:15 pm', [400, 450]], [st.sun[0], home, st.back]];
   const list = n === 1 ? [{ k: 'sat', stops: homeward([[st.fri[0], '10:30 am', st.at], ...doing('11:15 am')], '6:30 pm'), route: `${st.pre}L400 450L490 420L560 380${branch}${town}L330 430${st.out}` }]
@@ -597,7 +631,7 @@ function fitMap() {
     c.style.setProperty('--zoom', Math.max(1, .86 / s));
     c.style.transform = `translate(${-590 * s}px,${Math.max(0, (h - 612 * s) / 2)}px) scale(${s})`;
     // Long trips and small windows drop the label pictures so every name stays readable.
-    c.classList.toggle('busy', days() > 3 || s < .55); spaceTags(s);
+    c.classList.toggle('busy', days() > 3 || lean() === 4 || s < .55); spaceTags(s);
   } else {
     const s = Math.max(.7, box.clientWidth / 1208);
     c.style.transform = `scale(${s})`; box.style.height = 624 * s + 'px'; box.scrollLeft = 600 * s - box.clientWidth / 2;
