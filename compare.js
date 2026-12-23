@@ -33,17 +33,23 @@ function comparePair() {
 // Frames are drawn a little smaller in narrower windows, so Myra keeps a roomy layout.
 function fitPair() {
   if (!pair) return;
-  frames().forEach(f => { const b = f.parentNode, s = Math.max(.82, Math.min(1, b.clientWidth / 780)); f.style.cssText = `width:${b.clientWidth / s}px;height:${b.clientHeight / s}px;transform:scale(${s})`; });
+  frames().forEach((f, i) => { if (solo && solo !== i + 1) return; const b = f.parentNode, s = Math.max(.82, Math.min(1, b.clientWidth / 780)); f.style.cssText = `width:${b.clientWidth / s}px;height:${b.clientHeight / s}px;transform:scale(${s})`; });
 }
 addEventListener('resize', fitPair);
+// Full screen for one trip; the other waits behind it, unchanged.
+let solo = 0;
+function soloPane(n) { solo = n; frames().forEach((f, i) => f.parentNode.classList.toggle('away', !!n && n !== i + 1)); pair.classList.toggle('solo', !!n); fitPair(); }
 // Closing one trip brings the other back to a single pop-up.
 async function keepOther(closed) {
   if (!pair) return;
+  const side = frames()[2 - closed].parentNode.getBoundingClientRect(), from = side.left + side.width / 2 - innerWidth / 2;
   const s = frames()[2 - closed].contentWindow.tripState();
   if (s.S.photo && s.S.photo.src.startsWith('blob:')) try { s.S.photo.src = URL.createObjectURL(await (await fetch(s.S.photo.src)).blob()); } catch (e) { s.S.photo = null; }
   if (!pair) return;
-  pair.close(); pair.remove(); pair = null;
-  dlg.showModal(); carryOn(s); $('#restart').focus({ preventScroll: true });
+  pair.close(); pair.remove(); pair = null; solo = 0;
+  dlg.showModal(); carryOn(s);
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) dlg.animate([{ transform: `translateX(${from}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  $('#restart').focus({ preventScroll: true });
 }
 
 /* In each frame */
@@ -54,5 +60,6 @@ function openPane(s) {
 }
 if (PANE) {
   dlg.addEventListener('cancel', e => e.preventDefault());
-  $('#closeMyra').onclick = () => parent.keepOther(PANE);
+  // However this trip is closed, the other one returns to the centre. Opening a service page also closes the pop-up, but only for a while.
+  dlg.addEventListener('close', () => { if (!shown) parent.keepOther(PANE); });
 } else $('#restart').onclick = comparePair;

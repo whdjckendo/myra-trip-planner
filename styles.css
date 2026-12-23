@@ -85,7 +85,7 @@ dialog::backdrop{background:rgb(0 0 0/.6)}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 .dlg-head{display:flex;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid var(--line);flex:none}
 .dlg-head strong{font-weight:900;font-size:18px}.dlg-head span{color:var(--text2)}
-#goBack,#closeMyra{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--text2)}#goBack{margin-left:-12px}#closeMyra{margin-right:-12px}#goBack:hover,#closeMyra:hover{background:var(--page)}#closeMyra svg{width:24px;height:24px}
+#goBack,#fullMyra,#closeMyra{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--text2)}#goBack{margin-left:-12px}#closeMyra{margin-right:-12px}#goBack:hover,#fullMyra:hover,#closeMyra:hover{background:var(--page)}#fullMyra+#closeMyra{margin-left:-8px}#fullMyra svg,#closeMyra svg{width:24px;height:24px}
 #stage{flex:1;min-height:0;overflow:auto}
 .step{width:min(976px,100% - 48px);margin:auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:28px;padding-block:28px}
 .step h1{color:var(--text);margin:0 0 10px}.lead{font-size:16px;line-height:24px;color:var(--text2)}
@@ -152,7 +152,7 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 
 /* Chat */
 :root{--ex1:#8a4b00;--ex2:#7a3ea8}
-#restart{margin-left:auto;min-height:44px}#restart[hidden]+#closeMyra{margin-left:auto}
+#restart{margin-left:auto;min-height:44px}#restart[hidden]+#fullMyra{margin-left:auto}
 .step .first{margin-top:20px}.chip:disabled{color:var(--text3);border-color:var(--line);cursor:not-allowed}.chip.main{border-color:var(--action);color:var(--action);font-weight:700}
 .ta textarea{min-height:32px}.ghost .tabhint{pointer-events:auto;position:relative;z-index:1}
 .chat{width:min(800px,100% - 48px);margin:auto;min-height:100%;display:flex;flex-direction:column}
@@ -490,6 +490,10 @@ dialog{color:var(--text)}
 .ready .pair-in>div{animation:pairL .36s cubic-bezier(.2,.8,.2,1)}.ready .pair-in>div+div{animation-name:pairR}@keyframes pairL{from{transform:translateX(24%)}}@keyframes pairR{from{transform:translateX(24%);opacity:0}}
 @media(max-width:900px){.pair-in{grid-template-columns:1fr;grid-auto-rows:calc(100dvh - 72px);overflow:auto}}
 .pane,.pane body{background:none}.pane :is(.notice,.site-header,body>main,#restart){display:none!important}.pane body>footer{display:none}
-.pane #myra{width:calc(100vw - 12px);height:calc(100dvh - 12px)}.pane dialog::backdrop{background:none}.pane #closeMyra{margin-left:auto}.pane .dlg-head span{display:block}
+.pane #myra{width:calc(100vw - 12px);height:calc(100dvh - 12px)}.pane dialog::backdrop{background:none}.pane #fullMyra{margin-left:auto}.pane .dlg-head span{display:block}
 .pane #service{background:var(--page);min-height:100vh;border-radius:20px;overflow:hidden}
 .rv-stops time{color:color-mix(in srgb,var(--c) 90%,var(--text))}
+/* Full screen */
+#fullMyra .shrink,.full #fullMyra .grow{display:none}.full #fullMyra .shrink{display:inline}
+#myra.full{width:calc(100vw - 8px);height:calc(100dvh - 8px);border-radius:0}#myra.full::before{border-radius:0}#myra.full .dlg-box{border-radius:0}
+#pair .away{position:absolute;visibility:hidden}#pair.solo .pair-in{grid-template-columns:1fr;grid-auto-rows:auto;padding:0;overflow:hidden}

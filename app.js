@@ -277,6 +277,21 @@ function openMyra(place) {
   start(place);
 }
 $('#closeMyra').onclick = () => dlg.close();
+// Full screen: the pop-up fills the window. In a comparison, that trip takes the whole space.
+function fullScreen(on) {
+  dlg.classList.toggle('full', on);
+  const b = $('#fullMyra'); b.title = on ? 'Exit full screen' : 'Full screen'; b.setAttribute('aria-label', b.title);
+  if (PANE) parent.soloPane(on ? PANE : 0);
+  paintPlane(); fitMap();
+}
+$('#fullMyra').onclick = () => fullScreen(!dlg.classList.contains('full'));
+// Esc leaves full screen first, then closes the pop-up. In a comparison it never closes a trip.
+dlg.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || $(':popover-open')) return;
+  const full = dlg.classList.contains('full');
+  if (full || PANE) e.preventDefault();
+  if (full) fullScreen(false);
+});
 dlg.addEventListener('close', () => {
   document.body.append($('#toast'));
   $('#openMyra span').textContent = view && view !== 'start' ? 'Continue your trip with Myra' : 'Plan your trip with Myra';
