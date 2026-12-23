@@ -417,11 +417,11 @@ function itinerary() {
 
 function working() {
   view = 'working';
-  const l = limit(), steps = ['Comparing 4 ways to get there from Delhi', days() > 1 ? 'Checking stays rated safe by women' : 'Checking you can get back the same day', cafe() ? 'Placing The Arches Cafe on your route' : 'Grouping places that are close together', l === null ? 'Adding up what everything costs' : `Fitting everything under ${rs(l)}`];
-  show(`<div class="step">${art('suitcase', 'pack')}<div><h1>Planning your trip</h1><p class="lead">You can change any part of this afterwards.</p></div>
-    <ul class="work" aria-live="polite">${steps.map(s => `<li><span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>${s}</li>`).join('')}</ul></div>`);
+  const l = limit(), steps = ['Comparing 4 ways to get there from Delhi', days() > 1 ? 'Checking stays rated safe by people' : 'Checking you can get back the same day', cafe() ? 'Placing The Arches Cafe on your route' : 'Grouping places that are close together', l === null ? 'Adding up what everything costs' : `Fitting everything under ${rs(l)}`];
+  show(`<div class="step">${art('suitcase', 'pack')}<div><h1>Planning your trip</h1><p class="lead">Did you know that India has around 45 UNESCO World Heritage Sites?</p></div>
+    <ul class="work" aria-live="polite">${steps.map(s => `<li><span class="dot"><svg width="14" height="14" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span><p>${s}</p></li>`).join('')}</ul></div>`);
   const li = $$('.work li'); li[0].className = 'now';
-  li.forEach((x, i) => timers.push(setTimeout(() => { x.className = 'done'; progress((i + 1) / li.length); if (li[i + 1]) li[i + 1].className = 'now'; else timers.push(setTimeout(firstPlan, 300)); }, 600 * (i + 1))));
+  li.forEach((x, i) => timers.push(setTimeout(() => { x.className = 'done'; progress((i + 1) / li.length); if (li[i + 1]) li[i + 1].className = 'now'; else timers.push(setTimeout(firstPlan, 300)); }, 900 * (i + 1))));
 }
 
 /* ---------- The last itinerary, kept in this browser only ---------- */
