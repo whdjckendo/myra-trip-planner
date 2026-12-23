@@ -331,3 +331,21 @@ button.rv-card:hover{border-color:var(--action);background:#f8fbff}button.rv-car
 @keyframes hop{0%,100%{transform:none}12%{transform:scale(1.05,.93)}38%{transform:translateY(-11px) scale(.98,1.03) rotate(-2deg)}62%{transform:scale(1.05,.94)}80%{transform:translateY(-3px)}92%{transform:scale(1.01,.99)}}
 @keyframes lid{0%,30%,100%{transform:none}48%{transform:rotate(-7deg)}66%{transform:rotate(1.5deg)}}
 @keyframes hop-shade{0%,62%,100%{transform:none}38%{transform:scale(.86);opacity:.75}}
+
+/* Calendar dropdown for "Choose days on calendar" */
+#pickDates{display:inline-flex;align-items:center;gap:8px}#pickDates svg{transition:transform .15s}#pickDates[aria-expanded=true]{border-color:var(--action);color:var(--action)}#pickDates[aria-expanded=true] svg{transform:rotate(180deg)}
+#cal{position:fixed;inset:auto;margin:0;width:min(340px,100vw - 16px);height:428px;padding:12px 16px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 8px 24px rgb(0 0 0/.18);overflow:hidden}#cal:popover-open{display:flex;flex-direction:column;animation:drop .16s ease-out}@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.cal-head{display:flex;align-items:center;justify-content:space-between;font-size:16px}.cal-nav{width:44px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--action)}.cal-nav:hover:not(:disabled){background:var(--selected)}.cal-nav:disabled{color:var(--input);cursor:default}
+.cal-week,.cal-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-week{color:var(--text2);font-size:12px;padding:4px 0}
+.cal-days{grid-auto-rows:40px}.cal-days button{position:relative;text-align:center;z-index:0;border-radius:8px}.cal-days button::before{content:"";position:absolute;inset:2px 0;z-index:-1}
+.cal-days button:disabled,.cal-days .far{color:var(--text3)}.cal-days button:disabled{text-decoration:line-through;cursor:default}.cal-days button:hover:not(:disabled,.first,.last)::before{background:var(--selected);border-radius:8px}
+.cal-days .in::before{background:#d6eaff}.cal-days .first::before{border-radius:8px 0 0 8px}.cal-days .last::before{border-radius:0 8px 8px 0}.cal-days .first.last::before{border-radius:8px}.cal-days .first,.cal-days .last:not(.maybe){color:#fff;font-weight:700}.cal-days .first::before,.cal-days .last:not(.maybe)::before{background:var(--action)}
+.cal-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}.cal-foot p{flex:1;min-width:0}.cal-foot p b,.cal-foot p span{display:block}.cal-foot p span{font-size:13px;line-height:17px;color:var(--text2)}.cal-foot .btn{padding-inline:18px;flex:none}
+
+/* Round trip or one way, inside the days question */
+:is(.turn,.better) .trip-type{width:max-content;border:1px solid var(--line);border-radius:99px;padding:3px;gap:0;background:#fff}:is(.turn,.better) .trip-type button{min-height:38px;padding:0 16px}:is(.turn,.better) .trip-type button[aria-pressed=true]{color:var(--action)}:is(.turn,.better) .trip-type button[aria-pressed=true]::before{inset:0}
+/* The question box and the typing box share the same edges */
+.chat .turn{margin-left:0;margin-right:0}
+/* Main buttons sit on the right, in line with the edge of the content above */
+.fork{justify-content:flex-end}
+.day{min-width:0}
