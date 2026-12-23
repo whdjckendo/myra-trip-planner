@@ -66,12 +66,17 @@ footer{background:var(--surface);border-top:1px solid var(--line);color:var(--te
 #toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:#000;color:#fff;padding:12px 20px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* One size for every step, with room around it for the dashed frame */
+/* One size for every step */
 dialog{width:min(1200px,100vw - 80px);height:min(780px,100dvh - 64px);max-width:none;max-height:none;border:0;border-radius:20px;padding:0;overflow:visible}
 dialog[open]{animation:rise .24s ease-out}
 .dlg-box{height:100%;display:flex;flex-direction:column;border-radius:20px;overflow:hidden}
-#frame{position:absolute;left:-15px;top:-15px;width:calc(100% + 30px);height:calc(100% + 30px);overflow:visible;pointer-events:none}#frame rect{stroke:var(--line);stroke-width:1;stroke-linecap:butt}
-#progress{flex:none;height:6px;background:#e7e7e7}#progress i{display:block;height:100%;background:var(--action);border-radius:0 9px 9px 0;transition:width .5s ease-out}
+/* 2px border with light travelling around it */
+@property --turn{syntax:"<angle>";inherits:false;initial-value:0deg}
+dialog{background:none}.dlg-box{background:#fff}
+dialog::before{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:22px;background:conic-gradient(from var(--turn),#8cc4ff,#fff 8%,#065af3 16%,#8cc4ff 30% 50%,#fff 58%,#065af3 66%,#8cc4ff 80%);animation:shimmer 6s linear infinite}
+@keyframes shimmer{to{--turn:360deg}}
+#progress{position:relative;flex:none;height:42px;pointer-events:none}.trail{position:absolute;inset:0;width:100%;height:100%}.trail path{stroke:var(--action);stroke-width:1.5;stroke-dasharray:5 5;stroke-linecap:butt}
+.plane{position:absolute;left:0;top:0;transform-origin:30% 80%;stroke:none}.plane .body{fill:var(--action)}.plane .tail{fill:#eb2026}.plane .wing{fill:#8cc4ff}.plane .glass{fill:#fff}.plane path[stroke-dasharray]{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:butt}.wheels{fill:#4a4a4a;stroke:#4a4a4a;stroke-width:1}
 img[src$="myra.svg"]{animation:breathe 3.6s ease-in-out var(--breath,0ms) infinite}
 @keyframes breathe{0%,100%{transform:scale(.94)}50%{transform:scale(1.08)}}
 dialog::backdrop{background:rgb(0 0 0/.6)}
@@ -209,7 +214,7 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 .mine{padding:6px 14px}.turn,.places{margin-left:44px}.turn{padding:14px 16px;gap:10px}.fork{padding-top:12px;margin-top:2px}.composer{padding-bottom:16px}.composer .prompt{padding:8px 14px;gap:2px}
 .turn .pics .chip{flex:1;width:auto}.turn .pics .art{height:104px}
 .finish .step{gap:24px}
-@media(max-width:700px){dialog{width:100vw;height:calc(100dvh - 24px);margin:auto 0 0}dialog,.dlg-box{border-radius:16px 16px 0 0}#frame{display:none}.step,.chat{width:calc(100% - 32px)}.step{gap:16px;padding-block:16px}.task .top{height:80px}.turn,.places{margin-left:0}.turn{padding:14px}.turn .pics .art{height:92px}.signin{padding:16px;gap:16px}}
+@media(max-width:700px){dialog{width:100vw;height:calc(100dvh - 24px);margin:auto 0 0}dialog,.dlg-box{border-radius:16px 16px 0 0}.step,.chat{width:calc(100% - 32px)}.step{gap:16px;padding-block:16px}.task .top{height:80px}.turn,.places{margin-left:0}.turn{padding:14px}.turn .pics .art{height:92px}.signin{padding:16px;gap:16px}}
 .signin h2{text-wrap:balance}
 @media(min-width:701px){.step:has(.work){display:grid;grid-template-columns:260px 1fr;column-gap:28px;align-content:center;align-items:start}.step:has(.work) .pack{grid-row:1/3;width:100%;height:100%}}
 
@@ -252,5 +257,5 @@ button.rv-card:hover{border-color:var(--action);background:#f8fbff}button.rv-car
 .better .lean-art{height:84px}.better .lean-art .art{height:72px}.better .lean-now{display:grid;gap:10px}.better .lean-now p{min-height:58px}
 
 /* 20px more space between the content and the pop-up's edges, on every step */
-@media(min-width:701px){.dlg-head{padding:16px 44px}#stage{margin:0 20px 20px;padding-top:20px}.map{border-radius:12px}}
+@media(min-width:701px){.dlg-head{padding:16px 44px}#stage{margin:0 20px;padding-top:20px}.map{border-radius:12px}}
 @media(min-width:1101px) and (max-height:760px){.day .scene{display:none}.day{padding-top:12px}.days{bottom:10px}}

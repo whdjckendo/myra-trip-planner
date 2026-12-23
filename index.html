@@ -70,11 +70,13 @@
 <footer><div class="wrap"><span>myBiz for business travel</span><span>List your property</span><span class="end">India, INR, English</span></div></footer>
 
 <dialog id="myra" aria-labelledby="myraName">
-  <svg id="frame" aria-hidden="true"><rect x=".5" y=".5" rx="35"/></svg>
   <div class="dlg-box"><div class="dlg-head"><button id="goBack" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button><img src="assets/myra.svg" alt="" width="40" height="44"><strong id="myraName">Myra</strong><span>AI trip planner</span>
     <button id="restart" class="link" hidden>Start over</button><button id="closeMyra" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="stage"></div>
-  <div id="progress" role="progressbar" aria-label="Trip planning progress" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+  <div id="progress" role="progressbar" aria-label="Trip planning progress" aria-valuemin="0" aria-valuemax="100"><svg class="trail" aria-hidden="true"><path/></svg><svg class="plane" width="32" height="18" viewBox="0 0 32 18" aria-hidden="true">
+    <g class="wheels"><path d="M10 13v2.500M25 13v2.500"/><circle cx="10" cy="16" r="1.500"/><circle cx="25" cy="16" r="1.500"/></g>
+    <path class="tail" d="M1.500 1h4.500l5 7H4.500z"/><path class="body" d="M2.500 7H23c4.500 0 7.500 2 8.500 4-.6 1.700-3 2.500-6.500 2.500H8C5 13.500 3.200 11 2.500 7z"/>
+    <path class="glass" d="M25 8.200c1.700.3 2.900 1 3.700 1.900H25z"/><path class="glass" d="M10 9.500h11" stroke-dasharray="1.600 1.700"/><path class="wing" d="M13 11h7l-7.500 5H9.500z"/></svg></div></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>This prototype needs JavaScript.</noscript>

@@ -178,29 +178,41 @@ $('#goBack').onclick = goBack;
 function progress(extraPart = 0) {
   const asked = Object.keys(QS).filter(k => !QS[k].extra && applies(k)).length;
   const v = Math.round({ start: 4, chat: built ? 78 : 8 + 50 * (1 - left(false).length / asked), gate: 62, working: 64 + extraPart * 14, plan: 80, review: 92, finish: 100 }[view]);
-  $('#progress').setAttribute('aria-valuenow', v); $('#progress i').style.width = v + '%';
+  $('#progress').setAttribute('aria-valuenow', v); flyTo(v);
 }
-// The dashed frame gains one dash a second. Once it is complete it clears dash by dash, then starts again.
-let dashes = 0, ticking;
-function paintFrame() {
-  const r = $('#frame rect'), w = dlg.offsetWidth + 30, ht = dlg.offsetHeight + 30;
-  r.setAttribute('width', w - 1); r.setAttribute('height', ht - 1);
-  const len = r.getTotalLength(), n = Math.round(len / 18), step = len / n, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const at = dashes % (2 * n), from = still ? 0 : Math.max(0, at - n), to = still ? n : Math.min(n, at);
-  r.style.visibility = to > from ? 'visible' : 'hidden';
-  r.setAttribute('stroke-dasharray', `0 ${from * step} ${`10 ${step - 10} `.repeat(to - from)}0 ${len}`);
+// A small plane pulls a dashed line along the bottom. It stays on the ground until 75%, then takes off.
+let flown = 0, flight;
+function paintPlane() {
+  const w = $('#progress').clientWidth, ground = 35, climb = 20;
+  const at = v => { const up = Math.max(0, (v - 75) / 25); return [44 + (w - 120) * v / 100, ground - climb * up ** 1.4, up]; };
+  const [x, y, up] = at(flown), line = [at(0), at(Math.min(flown, 75))];
+  for (let v = 76; v < flown; v++) line.push(at(v));
+  if (up) line.push([x, y]);
+  $('#progress .trail path').setAttribute('d', 'M' + line.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'));
+  $('#progress .plane').style.transform = `translate(${x}px,${y - 17}px) rotate(${-13 * Math.min(1, up * 3)}deg)`;
+  $('#progress .wheels').style.opacity = 1 - Math.min(1, up * 3);
 }
-new ResizeObserver(() => { if (dlg.open) paintFrame(); }).observe(dlg);
+function flyTo(v) {
+  cancelAnimationFrame(flight);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { flown = v; return paintPlane(); }
+  const from = flown, t0 = performance.now();
+  const tick = now => {
+    const p = Math.min(1, Math.max(0, now - t0) / 1000);
+    flown = from + (v - from) * (p < .5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2); paintPlane();
+    if (p < 1) flight = requestAnimationFrame(tick);
+  };
+  flight = requestAnimationFrame(tick);
+}
+new ResizeObserver(() => { if (dlg.open) paintPlane(); }).observe(dlg);
 // Closing keeps the conversation, so people can pick up where they stopped.
 function openMyra(place) {
-  if (!dlg.open) { dlg.showModal(); paintFrame(); clearInterval(ticking); ticking = setInterval(() => { dashes++; paintFrame(); }, 1000); }
+  if (!dlg.open) { dlg.showModal(); paintPlane(); }
   if (view && view !== 'start') { if (place && !A.place) { A.place = place; me(place, 'place'); say('Rishikesh it is.'); chat(); } return; }
   start(place);
 }
 $('#closeMyra').onclick = () => dlg.close();
 $('#restart').onclick = () => start(A.place);
 dlg.addEventListener('close', () => {
-  clearInterval(ticking);
   document.body.append($('#toast'));
   $('#openMyra span').textContent = view && view !== 'start' ? 'Continue your trip with Myra' : 'Plan your trip with Myra';
 });
