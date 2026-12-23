@@ -74,6 +74,7 @@ const rideText = r => `${placeName(r.from)} to ${placeName(r.to)}`;
 const kindWord = s => s.kind === 'rent' ? (s.i === 2 ? 'Bicycle' : s.i ? 'Motorcycle' : 'Scooter') : 'Bus';
 // "Train to Haridwar, then cab" becomes "then bus" once a bus replaces that cab.
 function bookingName(k, o = pick(k)) {
+  if (k === 'stay' && o === pick(k) && stayAt().chosen) return stayAt().name;
   if (k === 'activity' && P.c.activity === 'raft' && o === pick(k) && rafter()) return `Rafting with ${rafter().name}`;
   const r = k === 'transport' && o === pick(k) && added(P.c).find(x => SHARE[x.from]);
   return r ? o.n.replace('then cab', `then ${lower(kindWord(r.s))}`) : o.n;
@@ -94,7 +95,7 @@ function openPlace(k, j, kind = null) {
   show(`<div class="place"><section class="map near ${X.sat ? 'sat' : ''}" aria-label="Map around ${placeName(id)}">${canvasHTML(D, [[placeName(id), s[2][0], s[2][1] + 21, 'm', id === 'lunch' && snap(), id]])}
       <div class="maptype" role="group" aria-label="Map type"><button aria-pressed="${!X.sat}" data-sat="">Simplified</button><button aria-pressed="${X.sat}" data-sat="1">Satellite</button></div>
       <div class="days">${dayHTML(d, at, j)}</div></section>
-    <section class="pl-main"><header><h1 tabindex="-1">${placeName(id)}</h1><p>Based on Google reviews of travellers (sample)</p></header>
+    <section class="pl-main"><header><h1 tabindex="-1">${placeName(id)}</h1>${id === 'lunch' ? stars(eatAt().rate) : ''}<p>Based on Google reviews of travellers (sample)</p></header>
       <div class="pl-about">${id === 'lunch' && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(placeArt(id))}<dl>${info.slice(2).map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl></div>
       ${spot ? spotHTML(spot) : ''}${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section></div>`);
   $('.canvas').dataset.at = s[2];
@@ -116,7 +117,7 @@ function paintOpts(r) {
     <div class="found" aria-live="polite">${X.kind === 'cab' ? `<div class="oops">${deadEnd('drawn')}
         <p>Oops! Could not find cab options. Look for <button class="link" data-kind="bus">bus instead</button>?</p></div>`
       : X.kind ? services(X.kind, r).map(s => { const on = has && has.kind === s.kind && has.i === s.i;
-        return `<div class="svc ${on ? 'on' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}"><b>${s.name}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
+        return `<div class="svc ${on ? 'on' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}"><b>${s.name} ${stars(s.rate)}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
   $$('[data-kind]', box).forEach(b => b.onclick = () => { X.kind = b.dataset.kind; paintOpts(r); focusOn(`.kind[data-kind=${X.kind}]`); });
   $$('[data-go]', box).forEach(b => b.onclick = () => openService(r, services(X.kind, r)[b.dataset.go]));
   wireCalls(box);
@@ -151,7 +152,7 @@ function paintService() {
     : [['Pick-up point', `Near ${placeName(r.from)}`], ['Return', 'Same place, by 8:00 pm'], ['What to bring', s.i === 2 ? 'Any photo ID' : 'Driving licence and a photo ID'], ['Included', s.i === 2 ? 'Helmet and lock' : 'Two helmets. Fuel is extra.']];
   page.innerHTML = `<div class="sv-top"><div class="wrap"><button class="link" id="svBack"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>Back to Myra</button><h1 tabindex="-1">${s.name}</h1><p>${own ? s.under : rideText(r)}, ${r.day.name} ${r.day.date}</p></div></div>
     <div class="wrap sv"><div class="sv-main">
-      <section class="sv-card sv-head">${s.kind === 'eat' && !s.i && cafe() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(own ? s.art : bus ? 'bus' : 'scooter')}<div><h2>${s.what}</h2><p><b class="rate">${s.rate} out of 5</b> Sample rating</p>
+      <section class="sv-card sv-head">${s.kind === 'eat' && !s.i && cafe() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(own ? s.art : bus ? 'bus' : 'scooter')}<div><h2>${s.what}</h2><p>${stars(s.rate)} Sample rating</p>
         ${own ? s.when : bus ? `<ol class="sv-time"><li><b>${clock(s.dep)}</b>${placeName(r.from)}</li><li class="dur">${s.ride} min</li><li><b>${clock(s.arr)}</b>${placeName(r.to)}</li></ol>` : `<ol class="sv-time"><li><b>${clock(s.dep)}</b>Pick up near ${placeName(r.from)}</li><li class="dur">1 day</li><li><b>8:00 pm</b>Return</li></ol>`}</div></section>
       <section class="sv-card"><h2>Good to know</h2><dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl></section></div>
     <aside class="sv-card sv-buy">${!on && isDown(r, s) ? `<div class="oops" role="alert">${deadEnd('drawnOut')}<p tabindex="-1">Sorry, the service is unavailable.</p></div>

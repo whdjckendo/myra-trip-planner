@@ -115,7 +115,7 @@ dialog::backdrop{background:rgb(0 0 0/.6)}
 .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}.now .dot{border-color:var(--action);border-right-color:transparent;animation:spin .8s linear infinite}.done .dot{background:var(--action);border-color:var(--action);color:#fff}.dot svg{display:none}.done .dot svg{display:block}
 @keyframes spin{to{transform:rotate(1turn)}}
 
-.plan{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100%}
+.plan{display:grid;grid-template-columns:370px minmax(0,1fr);height:100%}
 .side{padding:24px;overflow:auto;display:flex;flex-direction:column;gap:18px}
 .side h1{font-size:24px;line-height:30px;color:#000;margin:0 0 8px}
 .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
@@ -141,7 +141,7 @@ dialog::backdrop{background:rgb(0 0 0/.6)}
 .review{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.review li{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);font-size:16px}.review small{display:block;font-size:14px;color:var(--text2);margin-top:4px}.review b{white-space:nowrap}
 .acts{display:flex;gap:20px;align-items:center}
 @media(max-width:1100px){.fields{grid-template-columns:1fr 1fr 1fr}.field:nth-child(n+4){border-top:1px solid var(--line)}.field:nth-child(3n+1){border-left:0}.account{display:none}nav{overflow-x:auto}.fare-note{display:none}.fare-row{justify-content:space-between}.offer-grid{grid-template-columns:1fr}
-.plan{grid-template-columns:1fr;height:auto}.plan .side{order:-1}.side{overflow:visible}.map{display:flex;flex-direction:column}.mapbox{overflow-x:auto;position:relative;height:440px}.canvas{left:0}.days{position:static;padding:16px}}
+.plan{grid-template-columns:1fr;height:auto}.side{overflow:visible}.map{display:flex;flex-direction:column}.mapbox{overflow-x:auto;position:relative;height:440px}.canvas{left:0}.days{position:static;padding:16px}}
 @media(min-width:1101px){.mapbox{position:absolute;inset:0;overflow:hidden}}
 @media(max-width:700px){.wrap{width:calc(100% - 32px)}.header-row{gap:20px}.search-card{padding:12px 16px 16px}.trip-row{gap:4px}.fields{grid-template-columns:1fr}.field{border-left:0;border-top:1px solid var(--line)}.field:first-child{border-top:0}.fare-row{flex-direction:column;align-items:stretch}.dest-drop{left:-1px;width:calc(100vw - 64px)}
 .dlg-head{padding:8px 16px}.dlg-head span{display:none}.step{width:calc(100% - 32px);justify-content:flex-start;gap:20px}.step h1{font-size:26px;line-height:32px}.tasks{grid-template-columns:1fr 1fr;gap:12px}.task{padding:14px;min-height:0}.task b{font-size:16px}.signin{flex-direction:column;align-items:stretch}.chips>span{width:100%}.days{grid-template-columns:1fr}.side{padding:20px 16px}.prompt-foot .btn{width:100%}.opt{padding:10px}}
@@ -377,9 +377,23 @@ button.rv-card:hover{border-color:var(--action);background:#f8fbff}button.rv-car
 @media(max-width:700px){.spot-row{grid-template-columns:1fr}.table.done{flex-wrap:wrap}}
 @media(min-width:1001px) and (max-height:760px){.spot>.art{min-height:56px;flex-basis:56px;padding:6px}.spot-in{padding-block:8px 4px;line-height:18px}.spot ul{margin:4px 0;padding-top:4px}.spot-acts{padding-bottom:8px}.table{padding-block:6px}}
 #showPlan{min-height:44px;font-size:16px}
-.tb-n button,.tb-times button{text-align:center}.spot .price{display:flex;align-items:baseline;gap:5px}.spot .price .rate{margin-left:auto;font-weight:700;font-size:14px}
+.tb-n button,.tb-times button{text-align:center}.spot .price{display:flex;align-items:baseline;gap:5px}
 @media(min-width:1001px){.pl-main:has(.spots){gap:14px}.pl-main:has(.spots) .pl-about>.art{height:144px;padding:12px}.pl-main:has(.spots) .pl-about dl>div{padding:3px 0;line-height:17px}.spots>p{margin-bottom:10px}}
 /* Opened up, the map keeps only the day names, so the route gets the room. */
 .place.big .days{grid-auto-columns:minmax(150px,300px)}.place.big :is(.scene,.stop,.rode){display:none}.place.big .day{padding-block:6px}.place.big .day-h>span:last-child{padding-bottom:0}
 .tag[aria-current]{border-color:var(--action);box-shadow:0 0 0 1px var(--action)}
 @media(min-width:1001px){.pl-main:has(.table){gap:12px;padding-bottom:8px}.pl-main:has(.table) .pl-about>.art{height:128px;padding:8px}.pl-main:has(.table) .spot>.art{min-height:62px;flex-basis:62px;padding:6px}.pl-main:has(.table) .spots{padding-top:0}.pl-main:has(.table) .spot-acts{padding-bottom:10px}.pl-main:has(.table) .spot-in{padding-block:10px 6px}}
+
+/* Comparing one booking: its options take the map's place. */
+.cmp{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto;padding:4px 8px 16px 24px}.cmp header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.cmp h2{font-size:24px;line-height:30px;margin:0}.cmp header p{color:var(--text2)}.cmp header .link{min-height:44px;white-space:nowrap}
+.cmp-grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-height:460px}.cmp-grid.four{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+.cmp-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;min-width:0;transition:border-color .15s,box-shadow .15s}.cmp-card:hover{border-color:var(--action);box-shadow:0 4px 12px rgb(0 0 0/.1)}.cmp-card:has(:checked){border-color:var(--action);box-shadow:0 0 0 1px var(--action);background:var(--selected)}.cmp-card:has(:focus-visible){outline:2px solid var(--action);outline-offset:2px}
+.cmp-card>.art{width:100%;flex:1 1 90px;min-height:80px;height:0;padding:12px;background:var(--sky);border-radius:9px 9px 0 0}
+.cmp-in{display:grid;gap:2px;padding:12px 16px 14px;color:var(--text2)}.cmp-n{display:flex;gap:10px;align-items:flex-start;margin-bottom:2px}.cmp-n b{color:#000;font-size:16px;line-height:20px}.cmp-n input{accent-color:var(--action);width:18px;height:18px;margin:1px 0 0;flex:none}
+.cmp-p{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-top:6px}.cmp-p strong{font-size:20px;line-height:26px;font-weight:900;color:#000}.cmp-over{color:var(--error);font-weight:700}
+
+.stars{display:inline-flex;align-items:center;gap:6px;vertical-align:-2px;white-space:nowrap}.st-row{position:relative;display:block;width:80px;height:16px;flex:none}.st-row svg{display:block;width:80px;height:16px;fill:#d8d8d8;stroke:none}.st-on{position:absolute;left:0;top:0;height:16px;overflow:hidden}.st-on svg{fill:#f59e0b}.st-n{font-weight:700;font-size:14px;line-height:18px;color:#000}
+.spot .stars{margin:2px 0}.svc-go b .stars{margin-left:6px}.svc-go .stars .st-n{color:#000}
+.cmp-grid.five{max-height:none;grid-auto-rows:1fr;gap:12px}.five .cmp-in{padding:8px 12px 10px}.five .cmp-card>.art{min-height:56px;flex-basis:56px;padding:6px}.five .cmp-p{margin-top:2px}
+.item .link{white-space:nowrap}
+@media(min-width:1001px){.pl-main:has(.table) .spot>.art{min-height:52px;flex-basis:52px}.pl-main:has(.table) .spot ul{margin:4px 0;padding-top:5px}}
