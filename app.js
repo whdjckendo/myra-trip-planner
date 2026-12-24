@@ -292,7 +292,7 @@ function fullScreen(on) {
 $('#fullMyra').onclick = () => fullScreen(!dlg.classList.contains('full'));
 // Esc leaves full screen first, then closes the pop-up. In a comparison it never closes a trip.
 dlg.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || e.defaultPrevented || $(':popover-open')) return;
+  if (e.key !== 'Escape' || e.defaultPrevented || $('[popover=auto]:popover-open')) return;
   const full = dlg.classList.contains('full');
   if (full || PANE) e.preventDefault();
   if (full) fullScreen(false);

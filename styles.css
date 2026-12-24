@@ -679,3 +679,23 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 @media(max-width:700px){html:not(.pane) #restart[hidden]~#closeMyra{margin-left:auto}}
 @media(max-width:1100px){nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}}
 #phone .screen{overflow:clip}@media(max-width:600px){#phone[open],#phone .iphone{overflow:clip}}
+
+/* ---------- Prototype stages: a bar for viewers, below the pop-up ---------- */
+.staged{--bar:68px}.staged body{padding-bottom:var(--bar)}
+#stages{position:fixed;inset:auto auto 12px 50%;translate:-50% 0;margin:0;border:1px solid rgb(255 255 255/.32);border-radius:99px;background:#000;color:#fff;padding:4px 4px 4px 20px;overflow:visible;box-shadow:0 4px 16px rgb(0 0 0/.28)}
+#stages:popover-open{display:flex;align-items:center;gap:14px}#stages span{font-size:14px;color:#c9c9c9;white-space:nowrap}
+#stages ol{list-style:none;margin:0;padding:0;display:flex;gap:2px}
+#stages button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
+#stages i{font-style:normal;font-weight:400;color:#c9c9c9}#stages button:hover{background:#333}
+#stages [aria-current],#stages [aria-current]:hover{background:#fff;color:#000}#stages [aria-current] i{color:#4a4a4a}
+#stages button:focus-visible{outline:2px solid #8cc4ff;outline-offset:2px}
+.staged #myra{inset:0 0 var(--bar);height:min(780px,100dvh - 40px - var(--bar))}.staged #myra.full{inset:4px 0 auto;margin:0 auto;height:calc(100dvh - 8px - var(--bar))}
+.staged #phone{--z:min(1,tan(atan2(100dvh - 32px - var(--bar),868px)))}.staged #phone[open]{padding-bottom:var(--bar)}
+.staged #pair .pair-in{padding-bottom:calc(var(--bar) + 6px)}
+.staged #toast{bottom:calc(var(--bar) + 12px)}
+@media(max-width:1100px){.staged dialog:has(.sum-bar) #toast{bottom:calc(142px + var(--bar))}}
+@media(max-width:860px){#stages{padding-left:4px}#stages span{display:none}}
+@media(max-width:700px){.staged{--bar:56px}
+#stages{inset:auto 0 0;translate:none;width:100%;max-width:none;height:var(--bar);border:0;border-top:1px solid #4a4a4a;border-radius:0;padding:4px;box-shadow:none}#stages ol{width:100%;gap:0}#stages li{flex:1;min-width:0}
+#stages button{width:100%;min-height:47px;flex-direction:column;justify-content:center;gap:0;padding:0;border-radius:8px;font-size:12px;line-height:16px}#stages i{font-size:11px;line-height:14px}
+.staged #myra{margin:auto 0 0;height:calc(100dvh - 24px - var(--bar))}}
