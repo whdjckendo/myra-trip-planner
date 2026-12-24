@@ -169,6 +169,7 @@ let timers = [];
 function show(html) {
   timers.forEach(clearTimeout); timers = []; closeCal();
   if (!['plan', 'day'].includes(view)) { P.filters = false; P.plus = null; }
+  if (view !== 'plan') P.info = false;
   // Keeps Myra's breathing in step when the content is redrawn.
   stage.style.setProperty('--breath', -(performance.now() % 3600) + 'ms');
   stage.innerHTML = html; stage.scrollTop = 0;
@@ -187,6 +188,7 @@ function remember() {
 function goBack() {
   if (P.filters) return showFilters(false);
   if (P.plus) return closePlus();
+  if (infoOn()) return closeInfo();
   const to = trail.pop();
   if (!to) return dlg.close();
   here = null;
@@ -603,7 +605,7 @@ const fits = c => limit() === null || total(c) <= limit();
 const LOWEST = { transport: 'bus', stay: 'hostel', activity: 'none', food: 'low' };
 
 function firstPlan() {
-  P.open = focusItem && DATA[focusItem] && (focusItem !== 'stay' || nights()) ? focusItem : null; P.undo = null; P.say = ''; P.adds = {}; P.plus = null;
+  P.open = focusItem && DATA[focusItem] && (focusItem !== 'stay' || nights()) ? focusItem : null; P.undo = null; P.say = ''; P.adds = {}; P.plus = null; P.info = false;
   const p = plans(), first = { cottage: 'priv', hostel: 'cheap' }[A.stay] || 'best';
   const k = [first, 'best', 'cheap'].find(x => fits(p[x].c));
   if (k) { P.c = { ...p[k].c }; if (k !== first) P.say = `Your first choice of stay went over ${rs(limit())}, so I picked one that fits.`; }
@@ -635,14 +637,18 @@ function choose(c, say) { P.undo = { ...P.c }; P.c = { ...P.c, ...c }; P.say = s
 const redraw = () => { const y = stage.scrollTop; view === 'day' ? openDay(X.day) : render(); stage.scrollTop = y; };
 
 function render() {
-  const scroll = $('.side') ? $('.side').scrollTop : 0;
+  // The panel and the comparison keep their place, unless something else is about to show in them.
+  const old = $('.side'), grid = $('.cmp'), scroll = old ? old.scrollTop : 0, down = grid ? grid.scrollTop : 0, was = old && old.classList.contains('info'), kind = grid && grid.dataset.k;
   view = 'plan'; save();
   show(`<div class="plan">${P.open && roomy.matches ? compareHTML(P.open) : `<section class="map ${X.sat ? 'sat' : ''}" aria-label="Map of the trip">${mapHTML(snap())}${satHTML()}</section>`}${sideHTML()}</div>`);
-  $('.side').scrollTop = scroll; drawArrows(); fitMap(); wireSat(); wireSide();
+  if ($('.cmp')) { $('.cmp').dataset.k = P.open; if (kind === P.open) $('.cmp').scrollTop = down; }
+  if (!!was === infoOn()) $('.side').scrollTop = scroll;
+  drawArrows(); fitMap(); wireSat(); wireSide();
 }
 function sideHTML() {
   if (P.filters) return filtersHTML();
   if (P.plus) return addPlaces();
+  if (infoOn()) return infoHTML();
   const t = total(P.c), n = days();
   const kind = n === 1 ? 'there and back in a day' : { guest: womenSafe() ? 'with a women-safe stay and a hill view' : 'with a guesthouse and a hill view', hostel: `with ${dorm()} to keep costs down`, cottage: 'with a private cottage and a hill view' }[P.c.stay];
   const name = n === 1 ? 'day trip' : n === 3 && dayName(startDay(3)) === 'Friday' ? 'weekend' : n === 4 && startDay(4) === USUAL[4] ? 'Christmas trip' : `${n} days`;
@@ -668,7 +674,7 @@ function openLink(k, o) {
   return `<button class="link" data-item="${k}" data-open="${to}" aria-expanded="${on || rides}" aria-label="${text}: ${o.n}">${text}</button>`;
 }
 const addPick = '<button class="btn add-pick" id="addPick">Add to itinerary</button>';
-function closePick() { const k = P.open === 'rides' ? 'transport' : P.open; P.open = null; render(); focusOn(`[data-item=${k}]`); }
+function closePick() { const k = P.open === 'rides' ? 'transport' : P.open; P.open = null; P.info = false; render(); focusOn(`[data-item=${k}]`); }
 // The option last added for each part of the trip. Picking a different one brings the button back.
 const pickKind = () => P.open === 'rides' ? 'transport' : P.open;
 const pickSig = k => `${P.c[k]} ${k === 'transport' ? fareOf().i : k === 'stay' ? stayAt().i : ''}`;
@@ -684,21 +690,20 @@ function wireSide() {
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = ''; redraw(); };
   if (P.filters) return wireFilters();
   if (P.plus) return wirePlaces();
-  $('#filters').onclick = () => showFilters(true);
-  $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
+  if (infoOn()) wireInfo();
+  else {
+    $('#filters').onclick = () => showFilters(true);
+    $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
+    $('#review').onclick = review;
+    $('.ask').onsubmit = e => { e.preventDefault(); const v = $('.ask input').value.trim(); if (v) { ask(v); focusOn('.ask input'); } };
+  }
   $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-item=${b.dataset.item}]`); });
   if ($('#cmpDone')) $('#cmpDone').onclick = closePick;
   markAdded();
-  if ($('#addPick')) $('#addPick').onclick = e => {
-    e.preventDefault(); const k = pickKind(), n = k === 'food' ? pick(k).d : bookingName(k);
-    P.adds.kept = { ...P.adds.kept, [k]: pickSig(k) }; const y = stage.scrollTop, g = $('.cmp') ? $('.cmp').scrollTop : 0;
-    render(); stage.scrollTop = y; if ($('.cmp')) $('.cmp').scrollTop = g;
-    focusOn(roomy.matches ? '.cmp input:checked' : '.swap input:checked'); cheer(pickCard()); const row = $(`[data-item=${k}]`).closest('.item').querySelector('.row-tick'); if (row) row.classList.add('new'); sayAdded(n);
-  };
+  if ($('#addPick')) $('#addPick').onclick = e => { e.preventDefault(); keepPick(); };
+  wireCards();
   $$('input[name=ride]').forEach(i => i.onchange = () => { P.adds.fare = { ...P.adds.fare, [P.c.transport]: +i.value }; P.say = ''; P.undo = null; render(); focusOn(`input[name=ride][value="${i.value}"]`); });
   wireStays(); $$('.swap input:not([name=ride]),.cmp input:not([name=place],[name=ride])').forEach(i => i.onchange = () => { const { name, value } = i; choose({ [name]: value }); focusOn(`:is(.swap,.cmp) input[value=${value}]`); });
-  $('#review').onclick = review;
-  $('.ask').onsubmit = e => { e.preventDefault(); const v = $('.ask input').value.trim(); if (v) { ask(v); focusOn('.ask input'); } };
   $$('[data-drop]').forEach(b => b.onclick = () => { removeRide(b.dataset.drop); redraw(); toast('Removed from your itinerary.'); });
 }
 /* Filters: ready-made plans and every question as cards, in place of the plan panel */
@@ -711,7 +716,7 @@ function setSafe(on) {
   P.say = stayAt().name === was ? 'Showing women-safe stays only.' : `Showing women-safe stays only, so I moved you to ${stayAt().name}.`;
 }
 function showFilters(on) {
-  P.filters = on; P.plus = null; P.open = null; redraw(); $('.side').scrollTop = 0;
+  P.filters = on; P.plus = null; P.info = false; P.open = null; redraw(); $('.side').scrollTop = 0;
   focusOn(on ? '.fil h1' : '#filters'); if (!roomy.matches) reveal($('.side h1'));
 }
 // Stay and transport show what is in the plan now. The rest show what the traveller has said.

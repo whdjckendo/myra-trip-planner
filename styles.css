@@ -633,3 +633,8 @@ dialog{color:var(--text)}
 
 /* Call and Add at the right end of a service row */
 .svc .call:has(+.put){border-radius:0;min-width:0;padding:0 12px}.svc .put{min-width:0;padding:0 14px 0 12px}.put svg{stroke:currentColor;stroke-width:3}
+
+/* The details of a compared option, in the panel on the right */
+.more-top>div{display:grid;gap:4px;min-width:0}.info{gap:18px}.info .bk{animation:rise .2s ease-out}.info .sum{margin-top:auto}
+@media(min-width:1101px){.side.info{padding-top:8px;gap:12px}.info .sum{position:static;padding-top:14px}.info .more{gap:10px;padding:12px 14px}.info .pay{flex-wrap:nowrap;gap:6px}.info .pay .btn{flex:0 1 auto;padding:0 11px;font-size:13px;white-space:nowrap}}
+@media(min-width:1101px) and (max-width:1340px){.info .pay{flex-wrap:wrap}.info .pay .btn{flex:1 0 auto}}

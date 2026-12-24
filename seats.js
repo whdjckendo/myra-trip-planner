@@ -19,11 +19,11 @@ const rideSeat = (r, s) => s.kind === 'bus' ? { key: r.key, sig: s.name, kind: '
 const seatNote = s => { const l = s && seatsOf(s); return l ? seatWord(l) : ''; };
 
 // The end of every booking card: the price with Choose seat beside it, then Add to itinerary and Proceed to payment.
-function payHTML({ price, per, note, seat, on, booked }) {
-  const list = seat && seatsOf(seat), many = partySize() > 1, wait = seat && !list && !booked;
+function payHTML({ price, per, note, seat, on, booked, kept, noPay }) {
+  const list = seat && seatsOf(seat), many = partySize() > 1, wait = seat && !list && !booked && !noPay;
   return `<p class="price"><b>${rs(price)}</b> ${per || ''}${list ? `<span class="seat-now">${seatWord(list)}</span>` : ''}${seat && !booked ? `<button class="link" data-seat aria-haspopup="dialog">${list ? 'Change' : 'Choose'} ${many ? 'seats' : 'seat'}</button>` : ''}</p>
-    <p>${booked ? 'Booked. This is a demo, so no payment was taken.' : note}</p>
-    <div class="pay"><button class="btn quiet" data-add>${on ? 'Remove from itinerary' : 'Add to itinerary'}</button>${booked ? '<button class="btn quiet" data-unpay>Cancel booking</button>' : `<button class="btn" data-pay ${wait ? 'disabled aria-describedby="payWait"' : ''}>Proceed to payment</button>`}</div>
+    <p>${booked ? 'Booked. This is a demo, so no payment was taken.' : `${note}${kept ? ' It’s in your itinerary.' : ''}`}</p>
+    <div class="pay">${kept ? '' : `<button class="btn ${noPay ? '' : 'quiet'}" data-add>${on ? 'Remove from itinerary' : 'Add to itinerary'}</button>`}${noPay ? '' : booked ? '<button class="btn quiet" data-unpay>Cancel booking</button>' : `<button class="btn" data-pay ${wait ? 'disabled aria-describedby="payWait"' : ''}>Proceed to payment</button>`}</div>
     ${wait ? `<p class="pay-wait" id="payWait">Choose ${many ? `${partySize()} seats` : 'a seat'} to go to payment.</p>` : ''}`;
 }
 
@@ -33,23 +33,24 @@ function bookInfo(d, j) {
   if (b.k === 'transport') {
     const f = fareOf(), t = { ...TRIP[P.c.transport], mins: f.mins, what: `${f.name}<br>${f.what}` }, home = /home/.test(label), here = placeName(placeOf(label)), dur = `${Math.floor(t.mins / 60) ? `${Math.floor(t.mins / 60)} hr ` : ''}${t.mins % 60 ? `${t.mins % 60} min` : ''}`;
     const seat = tripSeat(), sub = `${home ? `${here} to Delhi` : `Delhi to ${here}`}, ${d.name} ${d.date}`;
-    return { b, per, art: P.c.transport, what: t.what, sub, time: home ? line(time, here, dur, clock(wrapDay(at + t.mins)), 'Delhi') : line(clock(wrapDay(at - t.mins)), 'Delhi', dur, time, here),
+    return { b, per, art: P.c.transport, rate: f.rate, what: t.what, sub, time: home ? line(time, here, dur, clock(wrapDay(at + t.mins)), 'Delhi') : line(clock(wrapDay(at - t.mins)), 'Delhi', dur, time, here),
       facts: [[A.oneWay ? 'Ticket' : 'Return trip', A.oneWay ? 'One way' : seat ? 'Included. You keep the same seat number.' : 'Included in the price'], ...t.facts], seat: seat && { ...seat, title: b.name, sub }, note: A.oneWay ? 'One way.' : 'Covers both ways.' };
   }
   if (b.k === 'stay') {
     const s = stayAt(), n = nights();
-    return { b, per, art: s.art, what: s.name, sub: `${n} ${n === 1 ? 'night' : 'nights'} from ${d.name} ${d.date}`, time: line(time, 'Check in', `${n} ${n === 1 ? 'night' : 'nights'}`, '11:00 am', 'Check out'),
+    return { b, per, art: s.art, rate: s.rate, what: s.name, sub: `${n} ${n === 1 ? 'night' : 'nights'} from ${d.name} ${d.date}`, time: line(time, 'Check in', `${n} ${n === 1 ? 'night' : 'nights'}`, '11:00 am', 'Check out'),
       facts: [['Room', isGroup() && P.c.stay === 'hostel' ? 'Shared dorm for your group' : s.d], ['Also good', s.plus], ['What to bring', 'A photo ID for each person'], ['Cancellation', 'Free until 24 hours before check-in']], note: `${rs(s.p)} a night.` };
   }
   const raft = P.c.activity === 'raft', mine = raft && rafter(), long = raft ? 150 : 120;
-  return { b, per, art: mine ? mine.art : P.c.activity, what: raft ? (mine ? mine.what : 'Shared raft with a guide') : 'Small group with a guide', sub: `${d.name} ${d.date}, ${time}`, time: line(time, raft ? 'Start at Shivpuri' : 'Start by the river', raft ? '2 hr 30 min' : '2 hr', clock(at + long), raft ? 'Finish in Rishikesh' : 'Finish at Ram Jhula'),
+  return { b, per, rate: mine && mine.rate, art: mine ? mine.art : P.c.activity, what: raft ? (mine ? mine.what : 'Shared raft with a guide') : 'Small group with a guide', sub: `${d.name} ${d.date}, ${time}`, time: line(time, raft ? 'Start at Shivpuri' : 'Start by the river', raft ? '2 hr 30 min' : '2 hr', clock(at + long), raft ? 'Finish in Rishikesh' : 'Finish at Ram Jhula'),
     facts: raft ? [['Meeting point', 'Shivpuri beach. Be there 15 minutes early.'], ['Included', 'Guide, helmet and life jacket'], ['What to bring', 'Dry clothes and shoes that can get wet'], ['Cancellation', 'Free until 6 pm the day before']]
       : [['Meeting point', 'Ram Jhula bridge, east side'], ['Included', 'A local guide and drinking water'], ['What to bring', 'Shoes with grip'], ['Cancellation', 'Free until 6 pm the day before']], note: 'Already counted in your trip total.' };
 }
-function bookCard(d, j) {
-  const i = bookInfo(d, j), booked = isBooked(i.b);
-  return `<div class="svc open bk"><div class="svc-go"><b>${i.b.name}</b><span>${i.sub}</span></div><div class="more"><div class="more-top">${art(i.art)}<b>${i.what}</b></div>${i.time}
-    <h3>Good to know</h3><dl>${i.facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl><div class="buy">${payHTML({ price: cost(i.b.k, P.c[i.b.k]), per: i.per, note: i.note, seat: i.seat, booked })}</div></div></div>`;
+const bookCard = (d, j) => infoCard(bookInfo(d, j));
+function infoCard(i, more = {}) {
+  const booked = isBooked(i.b);
+  return `<div class="svc open bk"><div class="svc-go"><b>${i.b.name}</b><span>${i.sub}</span></div><div class="more"><div class="more-top">${art(i.art)}<div><b>${i.what}</b>${i.rate ? stars(i.rate) : ''}</div></div>${i.time}
+    <h3>Good to know</h3><dl>${i.facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl><div class="buy">${payHTML({ price: cost(i.b.k, P.c[i.b.k]), per: i.per, note: i.note, seat: i.seat, booked, ...more })}</div></div></div>`;
 }
 const setBooked = (key, v) => { P.adds.booked = { ...P.adds.booked }; if (v) P.adds.booked[key] = v; else delete P.adds.booked[key]; };
 function wireBook(d, j) {
