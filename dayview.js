@@ -20,7 +20,7 @@ function deckOf(d, j) {
   if (id === 'shivpuri') return [first, ...RAFTS.filter(r => !rafter() || r.name !== rafter().name).map(r => ({ art: r.art, title: r.name, sub: rs(r.p), go: open }))];
   if (/^Check in/.test(s[0])) {
     const stays = () => { P.open = 'stay'; render(); focusOn('.cmp input:checked'); };
-    return [first, ...STAYS[P.c.stay].map((x, i) => ({ art: i ? `${P.c.stay}-${i + 1}` : P.c.stay, title: x[0], sub: `${rs(x[2])} a night`, go: stays, i })).filter(x => x.i !== stayAt().i)];
+    return [first, ...STAYS[P.c.stay].map((x, i) => ({ art: i ? `${P.c.stay}-${i + 1}` : P.c.stay, title: x[0], sub: `${rs(x[2])} a night`, go: stays, i })).filter(x => x.i !== stayAt().i && stayList(P.c.stay).includes(x.i))];
   }
   if (HUBS.includes(id)) {
     const r = rideAt(d.k, j); if (!r) return [first];

@@ -91,23 +91,31 @@ const STAR = '<svg viewBox="0 0 90 18" aria-hidden="true">' + [0, 18, 36, 54, 72
 const stars = n => `<span class="stars" role="img" aria-label="Rated ${n} out of 5"><span class="st-row">${STAR}<span class="st-on" style="width:${n * 20}%">${STAR}</span></span><span class="st-n">${n}</span></span>`;
 
 /* ---------- Places to stay: five for each type, the first at the price already in the plan ---------- */
+// A sixth entry marks a women-safe place. Its words replace the last detail, or the room type in a hostel.
 const STAYS = {
-  guest: [['Ganga Hill Guesthouse', 4.6, 3200, 'Hill-view room', 'Rated safe by women'], ['Neem Tree Guesthouse', 4.4, 2800, 'Garden room', 'Women-run, front desk all night'], ['Blue Lantern House', 4.7, 3600, 'River-view balcony', 'Rated safe by women'], ['Tapovan Terrace Stay', 4.3, 2600, 'Shared rooftop', 'Breakfast included'], ['Cedar Lane Guesthouse', 4.5, 3400, 'Quiet lane, hill view', 'Rated safe by women']],
-  hostel: [['Riverbend Hostel', 4.4, 1250, 'Women-only dorm', 'Lockers and hot water'], ['Backpack Junction', 4.2, 950, 'Women-only dorm', 'Shared kitchen'], ['Slow Mornings Hostel', 4.6, 1450, '4-bed dorm', 'Morning yoga included'], ['Bridge View Hostel', 4.3, 1100, 'Women-only dorm', 'Cafe downstairs'], ['Pine Bunk House', 4.1, 850, '8-bed dorm', 'Lockers included']],
+  guest: [['Ganga Hill Guesthouse', 4.6, 3200, 'Hill-view room', 'Breakfast included', 'Rated safe by women'], ['Neem Tree Guesthouse', 4.4, 2800, 'Garden room', 'Front desk all night', 'Rated safe by women'], ['Blue Lantern House', 4.7, 3600, 'River-view balcony', 'Close to cafes', 'Rated safe by women'], ['Tapovan Terrace Stay', 4.3, 2600, 'Shared rooftop', 'Breakfast included'], ['Cedar Lane Guesthouse', 4.5, 3400, 'Quiet lane, hill view', 'Parking included', 'Rated safe by women']],
+  hostel: [['Riverbend Hostel', 4.4, 1250, '6-bed dorm', 'Lockers and hot water', 'Women-only dorm'], ['Backpack Junction', 4.2, 950, '8-bed dorm', 'Shared kitchen', 'Women-only dorm'], ['Slow Mornings Hostel', 4.6, 1450, '4-bed dorm', 'Morning yoga included'], ['Bridge View Hostel', 4.3, 1100, '6-bed dorm', 'Cafe downstairs', 'Women-only dorm'], ['Pine Bunk House', 4.1, 850, '8-bed dorm', 'Lockers included']],
   cottage: [['Marigold Cottage', 4.7, 3750, 'Own entrance and garden', 'Hill view'], ['Riverstone Cottage', 4.8, 4600, 'Private deck', 'River view'], ['Little Orchard Cottage', 4.5, 3500, 'Fruit garden', 'Small kitchen'], ['Sunny Side Cottage', 4.4, 3300, 'Morning sun', 'Parking included'], ['Fern Hollow Cottage', 4.6, 4100, 'Among the trees', 'Outdoor fireplace']]
 };
+const WOMEN_SAFE = /\bwom[ae]n.{0,3}safe|safe (?:stay |place |hotel )?for wom[ae]n|wom[ae]n.only/i;
+// Groups share a dorm of their own, so a women-only dorm does not apply to them.
+const safeStays = v => v === 'hostel' && isGroup() ? [] : STAYS[v].map((x, i) => x[5] ? i : -1).filter(i => i >= 0);
+// True only for someone who has signed in and asked for women-safe stays, and only for a type that has them.
+const womenSafe = (v = P.c.stay) => S.signedIn && !!A.safe && !!v && safeStays(v).length > 0;
+const stayRow = (v, i) => { const [name, rate, p, d, plus, safe] = STAYS[v][i], on = safe && womenSafe(v); return [name, rate, p, on && v === 'hostel' ? safe : d, on && v !== 'hostel' ? safe : plus]; };
+const stayList = v => STAYS[v].map((x, i) => i).filter(i => !womenSafe(v) || safeStays(v).includes(i));
 // Picks are kept per type, so going back to a type brings the same place back.
 function stayAt(v = P.c.stay) {
-  const was = P.adds && P.adds.stay && P.adds.stay[v], i = was || 0, [name, rate, p, d, plus] = STAYS[v][i];
+  const was = P.adds && P.adds.stay && P.adds.stay[v], i = stayList(v).includes(was || 0) ? was || 0 : stayList(v)[0], [name, rate, p, d, plus] = stayRow(v, i);
   return { i, name, rate, p, d, plus, chosen: was !== undefined && was !== null && was !== false, art: i ? `${v}-${i + 1}` : v };
 }
 function staysHTML(gap) {
   const v = P.c.stay, now = stayAt(), l = limit(), n = nights(), t = total(P.c), kind = { guest: 'Guesthouses', hostel: 'Hostels', cottage: 'Private cottages' }[v];
-  const card = ([name, rate, p, d, plus], i) => { const on = i === now.i, over = l === null ? 0 : t + (p - now.p) * n - l;
+  const card = i => { const [name, rate, p, d, plus] = stayRow(v, i), on = i === now.i, over = l === null ? 0 : t + (p - now.p) * n - l;
     return `<label class="cmp-card">${art(i ? `${v}-${i + 1}` : v, 'top')}<span class="cmp-in"><span class="cmp-n"><input type="radio" name="place" value="${i}" ${on ? 'checked' : ''}><b>${name}</b></span>${stars(rate)}<span>${v === 'hostel' && isGroup() ? 'Shared dorm for your group' : d}</span><span>${plus}</span>
       <span class="cmp-p"><strong>${rs(p * n)}</strong><span>${on ? 'In your plan' : gap((p - now.p) * n)}</span>${on ? addPick : ''}</span>${over > 0 ? `<span class="cmp-over">${rs(over)} over your limit</span>` : ''}</span></label>`; };
   return `<section class="cmp" aria-labelledby="cmpH"><header><div><h2 id="cmpH">${kind} in Tapovan</h2><p>Prices are for ${n} ${n === 1 ? 'night' : 'nights'}${isGroup() ? ', per person' : ''}. Pick one and your total updates.</p></div><button class="link" id="cmpDone">Back to map</button></header>
-    <div class="cmp-grid five" role="radiogroup" aria-labelledby="cmpH">${STAYS[v].map(card).join('')}</div></section>`;
+    <div class="cmp-grid ${{ 5: 'five', 4: 'four' }[stayList(v).length] || ''}" role="radiogroup" aria-labelledby="cmpH">${stayList(v).map(card).join('')}</div></section>`;
 }
 /* ---------- Services for each way to travel: the first is at the price already in the plan ---------- */
 // Name, rating, fare both ways, what it is, minutes each way, and one more thing worth knowing. Sample data.

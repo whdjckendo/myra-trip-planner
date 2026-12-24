@@ -104,7 +104,7 @@ const QS = {
   type: { q: 'Who are you going with?', pic: 'suitcase', when: isGroup, o: [['friends', 'Friends'], ['family', 'Family'], ['colleagues', 'Colleagues']] },
   budget: { q: 'What is your budget?', pic: 'budget', note: () => isGroup() ? 'Per person, for the whole trip.' : 'For the whole trip.', o: [[{ max: 10000 }, 'Under ₹10,000'], [{ max: 20000 }, '₹10,000 to ₹20,000'], [{ max: null }, 'Over ₹20,000']] },
   motive: { q: 'What is your motivation to travel?', slider: true, o: [] }, // 0 is all rest, 100 is all exploration
-  stay: { q: 'What kind of stay do you like?', art: ['guest', 'cottage', 'hostel'], extra: true, when: () => days() > 1, o: [['guest', 'Women-safe with a hill view'], ['cottage', 'A private place'], ['hostel', 'A hostel, to save money']] },
+  stay: { q: 'What kind of stay do you like?', art: ['guest', 'cottage', 'hostel'], extra: true, when: () => days() > 1, o: [['guest', 'A guesthouse with a hill view'], ['cottage', 'A private place'], ['hostel', 'A hostel, to save money']] },
   travel: { q: 'What matters most when getting there?', art: ['bus', 'flight', 'cab', 'train'], extra: true, o: [['bus', 'Lowest price'], ['flight', 'Shortest time'], ['cab', 'Door to door'], ['train', 'A balance of price and time']] }
 };
 const LEAN = ['Full rest', 'Mostly rest', 'A bit of both', 'Mostly exploring', 'Full exploration'];
@@ -338,7 +338,7 @@ function wirePrompt(onSend, ghost, focus) {
   if (focus && matchMedia('(hover:hover)').matches) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
 
-const TASKS = [['train', 'Compare transport prices', 'Flights, trains, buses and cabs', 'transport'], ['guest', 'Suggest nearby stays', 'By view, privacy and women-safe ratings', 'stay'],
+const TASKS = [['train', 'Compare transport prices', 'Flights, trains, buses and cabs', 'transport'], ['guest', 'Suggest nearby stays', 'By view, privacy and rating', 'stay'],
   ['balloon', 'Plan activities', 'Day by day, at your pace', 'activity'], ['budget', 'Stay within budget', 'Set a limit for the whole trip', 'budget']];
 let focusItem = null;
 
@@ -484,6 +484,7 @@ function typedReply(t, photo) {
   if (n > 0 && n < 60 && was === 'days') { f.days = Math.min(5, Math.round(n) || 1); if (n > 5) f.capped = true; }
   if (photo && cafe()) f.place = f.place || A.place || 'Rishikesh';
   me(t || 'Here’s a photo.', null, photo);
+  if (WOMEN_SAFE.test(t)) A.safe = true; // counts once they have signed in
   const got = Object.keys(QS).filter(k => f[k] !== undefined && (JSON.stringify(f[k]) !== JSON.stringify(A[k]) || k === 'days' && f.from === null && A.from));
   take(f); if (built) adapt(got);
   if (wants && A.place) { say('Here it is.'); return itinerary(); }
@@ -508,7 +509,7 @@ function itinerary() {
       <div class="acts"><button class="link" id="skip">Continue without signing in</button><button class="btn" id="signin">Sign in</button></div></div></div></div>`);
   if ($('#edit')) $('#edit').onclick = () => { const { text } = said, ph = said.photo && S.photo; start(A.place); S.text = text; const ta = $('.prompt textarea'); ta.value = text; ta.dispatchEvent(new Event('input')); if (ph && ph.sample) $('.photo-btn').click(); };
   $('#signin').onclick = () => { S.signedIn = true; working(); toast('Demo sign-in. No account details needed.'); };
-  $('#skip').onclick = working;
+  $('#skip').onclick = () => { S.signedIn = false; working(); };
 }
 
 // Loading takes about 4 seconds. Add ?load=9 to the address to see a 9 second wait.
@@ -561,8 +562,8 @@ const DATA = {
     flight: { n: 'Fly to Dehradun, then cab', p: 7800, why: 'Shortest time in transit', d: '3 hours each way' } } },
   // Stays are priced per night, food and local travel per day.
   stay: { act: 'Swap', opts: {
-    guest: { n: 'Guesthouse in Tapovan', p: 3200, why: 'rated safe by women', d: 'Hill-view room' },
-    hostel: { n: 'Hostel dorm in Tapovan', p: 1250, why: 'women-only dorm', group: 'shared dorm for your group', d: 'Shared room, lockers' },
+    guest: { n: 'Guesthouse in Tapovan', p: 3200, why: 'near the river', safe: 'rated safe by women', d: 'Hill-view room' },
+    hostel: { n: 'Hostel dorm in Tapovan', p: 1250, why: 'shared dorm', safe: 'women-only dorm', group: 'shared dorm for your group', d: 'Shared room, lockers' },
     cottage: { n: 'Private cottage in Tapovan', p: 3750, why: 'own entrance and garden', d: 'Hill view, most private' } } },
   activity: { act: 'Swap', opts: {
     raft: { n: 'River rafting from Shivpuri', p: 1500, why: 'Morning, guide included', d: 'About 3 hours' },
@@ -579,10 +580,10 @@ const perWay = t => A.oneWay ? t.replace(' each way', '') : t; // fares in DATA 
 const cost = (k, v) => k === 'transport' ? fareOf(v).p / (A.oneWay ? 2 : 1) - savedCabs({ ...P.c, transport: v }) : k === 'activity' && v === 'raft' && rafter() ? rafter().p : k === 'stay' ? stayAt(v).p * nights() : DATA[k].opts[v].p * (k === 'stay' ? nights() : k === 'food' ? days() : 1);
 const total = c => Object.entries(c).reduce((s, [k, v]) => s + cost(k, v), extras(c));
 const items = () => Object.keys(DATA).filter(k => k !== 'stay' || nights());
-const whyOf = (k, o = pick(k)) => k === 'stay' ? `${nights()} ${nights() === 1 ? 'night' : 'nights'}, ${isGroup() && o.group || o.why}` : k === 'transport' && o === pick(k) && fareOf().chosen ? `${fareOf().name}, ${lower1(fareOf().what)}` : k === 'transport' && P.c.transport === 'train' && o === pick(k) ? `${rs(cost(k, 'flight') - cost(k, 'train'))} less than flying` : o.why;
+const whyOf = (k, o = pick(k)) => k === 'stay' ? `${nights()} ${nights() === 1 ? 'night' : 'nights'}, ${womenSafe(Object.keys(DATA.stay.opts).find(v => DATA.stay.opts[v] === o)) ? o.safe : isGroup() && o.group || o.why}` : k === 'transport' && o === pick(k) && fareOf().chosen ? `${fareOf().name}, ${lower1(fareOf().what)}` : k === 'transport' && P.c.transport === 'train' && o === pick(k) ? `${rs(cost(k, 'flight') - cost(k, 'train'))} less than flying` : o.why;
 // AC and SUV keep their capitals in the middle of a sentence.
 const lower1 = s => /^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
-const dorm = () => isGroup() ? 'a shared dorm' : 'a women-only dorm';
+const dorm = () => womenSafe('hostel') ? 'a women-only dorm' : 'a shared dorm';
 // Three plans to compare, shaped by the answers so far.
 function plans() {
   const activity = leanActivity(), transport = A.travel || 'train', food = 'mid';
@@ -641,11 +642,11 @@ function render() {
 function sideHTML() {
   if (P.filters) return filtersHTML();
   const t = total(P.c), n = days();
-  const kind = n === 1 ? 'there and back in a day' : { guest: 'with a women-safe stay and a hill view', hostel: `with ${dorm()} to keep costs down`, cottage: 'with a private cottage and a hill view' }[P.c.stay];
+  const kind = n === 1 ? 'there and back in a day' : { guest: womenSafe() ? 'with a women-safe stay and a hill view' : 'with a guesthouse and a hill view', hostel: `with ${dorm()} to keep costs down`, cottage: 'with a private cottage and a hill view' }[P.c.stay];
   const name = n === 1 ? 'day trip' : n === 3 && dayName(startDay(3)) === 'Friday' ? 'weekend' : n === 4 && startDay(4) === USUAL[4] ? 'Christmas trip' : `${n} days`;
   const party = isGroup() ? ` For ${A.type === 'partner' ? 'you and your partner' : `${A.size || 'a group'}${A.type ? ' ' + (A.size ? 'of you, with ' : 'of ') + A.type : A.size ? ' of you' : ''}`}. Prices are per person.` : '';
   return `<section class="side" aria-label="Your plan"><div><h1>Your ${name} for ${rs(t)}</h1><p class="lead">${snap() ? 'Built around The Arches Cafe, ' : 'Rishikesh, '}${kind}.${party}</p><button class="btn quiet fil-btn" id="filters"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Filters</button></div>
-    <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span>${rs(cost(k, P.c[k]))}</span></div><div><span>${whyOf(k)}</span>${openLink(k, o)}</div>
+    <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span class="row-p">${rs(cost(k, P.c[k]))}${isKept(k) ? `<i class="row-tick" role="img" aria-label="Added to itinerary">${TICK}</i>` : ''}</span></div><div><span>${whyOf(k)}</span>${openLink(k, o)}</div>
       ${k === 'transport' && P.open === 'rides' && !roomy.matches ? `<div class="swap" role="radiogroup" aria-label="${FARE_WORD[P.c.transport]} options">${FARES[P.c.transport].map((x, i) => `<label><input type="radio" name="ride" value="${i}" ${fareOf().i === i ? 'checked' : ''}>${art(P.c.transport)}<span>${x[0]}<small>${x[3]}, ${durText(x[4])}</small></span><b>${rs(fareCost(i))}</b></label>`).join('')}${addPick}</div>` : ''}${P.open === k && (k === 'stay' || !roomy.matches) ? `<div class="swap" role="radiogroup" aria-label="Options">${Object.entries(DATA[k].opts).map(([v, x]) => `<label><input type="radio" name="${k}" value="${v}" ${P.c[k] === v ? 'checked' : ''}>${art(artOf(k, v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost(k, v))}</b></label>`).join('')}${roomy.matches ? '' : addPick}</div>` : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
     <p class="kept"><button class="link" id="toChat">Back to chat</button> Saved in this browser.</p>
     <div class="sum">${sumHTML()}
@@ -661,11 +662,21 @@ function sumHTML() {
 // The link beside a booking. While the ways to travel are open, it leads on to the services for the chosen one, and back.
 function openLink(k, o) {
   const on = P.open === k, rides = k === 'transport' && P.open === 'rides', to = on && k === 'transport' ? 'rides' : k;
-  const text = rides ? 'Compare all transport' : on ? (k === 'transport' ? `Compare ${FARE_WORD[P.c.transport].toLowerCase()} options` : 'Done') : DATA[k].act;
+  const text = rides ? 'Compare all transport' : on ? (k === 'transport' ? 'Compare options' : 'Done') : DATA[k].act;
   return `<button class="link" data-item="${k}" data-open="${to}" aria-expanded="${on || rides}" aria-label="${text}: ${o.n}">${text}</button>`;
 }
 const addPick = '<button class="btn add-pick" id="addPick">Add to itinerary</button>';
 function closePick() { const k = P.open === 'rides' ? 'transport' : P.open; P.open = null; render(); focusOn(`[data-item=${k}]`); }
+// The option last added for each part of the trip. Picking a different one brings the button back.
+const pickKind = () => P.open === 'rides' ? 'transport' : P.open;
+const pickSig = k => `${P.c[k]} ${k === 'transport' ? fareOf().i : k === 'stay' ? stayAt().i : ''}`;
+const isKept = k => !!P.adds.kept && P.adds.kept[k] === pickSig(k);
+const pickCard = () => { const i = $(roomy.matches ? '.cmp input:checked' : '.swap input:checked'); return i && i.closest('label'); };
+function markAdded() {
+  const k = pickKind(), card = k && pickCard();
+  if (!card || !isKept(k)) return;
+  card.insertAdjacentHTML('beforeend', `<span class="added">${TICK}Added</span>`); $('#addPick').remove();
+}
 function wireSide() {
   wireDays();
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = ''; redraw(); };
@@ -673,8 +684,14 @@ function wireSide() {
   $('#filters').onclick = () => showFilters(true);
   $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
   $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-item=${b.dataset.item}]`); });
-  if ($('#cmpDone')) $('#cmpDone').onclick = () => closePick;
-  if ($('#addPick')) $('#addPick').onclick = e => { e.preventDefault(); const k = P.open, n = k === 'rides' || k === 'transport' ? bookingName('transport') : k === 'food' ? pick(k).d : bookingName(k); closePick(); toast(`${n}: in your itinerary.`); };
+  if ($('#cmpDone')) $('#cmpDone').onclick = closePick;
+  markAdded();
+  if ($('#addPick')) $('#addPick').onclick = e => {
+    e.preventDefault(); const k = pickKind(), n = k === 'food' ? pick(k).d : bookingName(k);
+    P.adds.kept = { ...P.adds.kept, [k]: pickSig(k) }; const y = stage.scrollTop, g = $('.cmp') ? $('.cmp').scrollTop : 0;
+    render(); stage.scrollTop = y; if ($('.cmp')) $('.cmp').scrollTop = g;
+    focusOn(roomy.matches ? '.cmp input:checked' : '.swap input:checked'); cheer(pickCard()); const row = $(`[data-item=${k}]`).closest('.item').querySelector('.row-tick'); if (row) row.classList.add('new'); toast(`${n}: in your itinerary.`);
+  };
   $$('input[name=ride]').forEach(i => i.onchange = () => { P.adds.fare = { ...P.adds.fare, [P.c.transport]: +i.value }; P.say = ''; P.undo = null; render(); focusOn(`input[name=ride][value="${i.value}"]`); });
   wireStays(); $$('.swap input:not([name=ride]),.cmp input:not([name=place],[name=ride])').forEach(i => i.onchange = () => { const { name, value } = i; choose({ [name]: value }); focusOn(`:is(.swap,.cmp) input[value=${value}]`); });
   $('#review').onclick = review;
@@ -683,6 +700,13 @@ function wireSide() {
 }
 /* Filters: ready-made plans and every question as cards, in place of the plan panel */
 const FILTERS = { stay: 'Stay', travel: 'Getting there', budget: 'Budget', motive: '', days: 'Trip length', who: 'Travellers', size: 'Group size', type: 'Travelling with' };
+// Turning it on keeps the type of stay when that type has women-safe places, and moves to a guesthouse when it has none.
+function setSafe(on) {
+  const was = stayAt().name; P.undo = null; A.safe = on; P.say = '';
+  if (!on) return;
+  if (!safeStays(P.c.stay).length) P.c = { ...P.c, stay: 'guest' };
+  P.say = stayAt().name === was ? 'Showing women-safe stays only.' : `Showing women-safe stays only, so I moved you to ${stayAt().name}.`;
+}
 function showFilters(on) {
   P.filters = on; P.open = null; redraw(); $('.side').scrollTop = 0;
   focusOn(on ? '.fil h1' : '#filters'); if (!roomy.matches) reveal($('.side h1'));
@@ -698,11 +722,12 @@ function filtersHTML() {
     <section><h2>Compare plans</h2><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></section>
     ${Object.keys(FILTERS).filter(applies).map(k => k === 'motive' ? `<section>${sliderHTML()}</section>` : `<section><h2>${FILTERS[k]}</h2>${note[k] ? `<p>${note[k]}</p>` : ''}
       ${k === 'days' ? `<div class="trip-type" role="group" aria-label="Trip type"><button aria-pressed="${!A.oneWay}" data-way="">Round trip</button><button aria-pressed="${!!A.oneWay}" data-way="1">One way</button></div>` : ''}
-      <div class="fil-cards ${QS[k].art ? '' : 'plain'}" role="group" aria-label="${FILTERS[k]}">${optsOf(k).map((o, i) => card(k, o, i)).join('')}</div></section>`).join('')}
+      <div class="fil-cards ${QS[k].art ? '' : 'plain'}" role="group" aria-label="${FILTERS[k]}">${optsOf(k).map((o, i) => card(k, o, i)).join('')}</div>${k === 'stay' && S.signedIn ? `<button class="fil-card fil-safe" id="safeOnly" aria-pressed="${womenSafe()}"><b>Women-safe stays only</b></button>` : ''}</section>`).join('')}
     <div class="sum">${sumHTML()}<button class="btn" data-done>Show my plan</button></div></section>`;
 }
 function wireFilters() {
   const all = plans(); wireOptions();
+  if ($('#safeOnly')) $('#safeOnly').onclick = () => { setSafe(!womenSafe()); redraw(); focusOn('#safeOnly'); };
   $$('[data-done]').forEach(b => b.onclick = () => showFilters(false));
   $$('[data-plan]').forEach(b => b.onclick = () => { choose(all[b.dataset.plan].c); focusOn(`[data-plan=${b.dataset.plan}]`); });
 }
@@ -737,6 +762,11 @@ function ask(q) {
     const over = limit() === null ? 0 : total(P.c) - limit();
     P.say = only ? (over > 0 ? `Your limit is now ${rs(limit())}. This plan is ${rs(over)} over. Try “make it cheaper”.` : `${HEARD.budget(A.budget)} This plan still fits.`)
       : `${told.map(k => HEARD[k](A[k])).join(' ')}${f.capped ? ' Five days is the longest I can plan in this prototype.' : ''} ${P.say}`.trim();
+    return redraw();
+  }
+  if (WOMEN_SAFE.test(s)) {
+    if (!nights()) { P.undo = null; P.say = 'A day trip has no stay. Try “make it 2 days”.'; }
+    else if (S.signedIn) setSafe(true); else { P.undo = null; P.say = 'Women-safe stays are an option for travellers who have signed in.'; }
     return redraw();
   }
   if (/cheap|less|lower|save|budget/.test(s)) {
