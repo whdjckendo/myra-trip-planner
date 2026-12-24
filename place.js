@@ -81,6 +81,65 @@ function bookingName(k, o = pick(k)) {
 }
 function removeRide(key) { delete P.adds[key]; save(); }
 
+/* ---------- Removing and booking a stop ----------
+   P.adds.off holds the stops taken off a day. P.adds.booked holds what was booked, with its name and price at that time,
+   so a booking no longer counts once the thing it was for has changed. */
+const isOff = key => !!(P.adds && P.adds.off && P.adds.off[key]);
+// Leaves out removed stops. A route that lost its first or last stop is cut to where the day now starts and ends.
+function withoutOff(d) {
+  const seen = {}, all = d.stops.map(s => { const id = placeOf(s[0]); seen[id] = (seen[id] || 0) + 1; return { s, key: `${d.k}:${id}:${seen[id]}`, name: placeName(id) }; });
+  const kept = all.filter(x => !isOff(x.key)), use = kept.length ? kept : all.slice(0, 1), off = all.filter(x => !use.includes(x));
+  const cut = use[0] !== all[0] || use[use.length - 1] !== all[all.length - 1];
+  return { ...d, stops: use.map(x => x.s), keys: use.map(x => x.key), off, route: cut ? cutRoute(d.route, use[0].s[2], use[use.length - 1].s[2]) : d.route };
+}
+function cutRoute(route, from, to) {
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', route);
+  const len = p.getTotalLength(), pts = []; for (let l = 0; l < len; l += 6) pts.push(p.getPointAtLength(l)); pts.push(p.getPointAtLength(len));
+  const near = ([x, y], late) => pts.reduce((b, q, i) => { const g = Math.hypot(q.x - x, q.y - y); return g < b.g - 3 || (late && g < b.g + 3) ? { g, i } : b; }, { g: Infinity, i: 0 }).i;
+  const a = near(from), z = Math.max(a, near(to, true));
+  return 'M' + pts.slice(a, z + 1).map(q => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join('L');
+}
+// What Book is for at a stop: the travel, the stay, the activity, or a visit with nothing to pay.
+function bookable(d, j) {
+  const [label, time] = d.stops[j], id = placeOf(label), k = HUBS.includes(id) ? 'transport' : /^Check in/.test(label) ? 'stay' : ['shivpuri', 'walk'].includes(id) ? 'activity' : null;
+  return k ? { k, key: k, name: bookingName(k), sub: `${rs(cost(k, P.c[k]))}${isGroup() ? ' per person' : ''}` } : { k, key: d.keys[j], name: `Visit at ${time}`, sub: 'Nothing to pay now' };
+}
+const isBooked = b => !!(P.adds && P.adds.booked && P.adds.booked[b.key] === `${b.name} ${b.sub}`);
+const itemBooked = k => isBooked({ key: k, name: bookingName(k), sub: `${rs(cost(k, P.c[k]))}${isGroup() ? ' per person' : ''}` });
+function actsHTML(d, j) {
+  const b = bookable(d, j), on = isBooked(b);
+  return `<div class="pl-acts"><p>${on ? `<i class="tick">${TICK}</i>` : ''}<span><b>${on ? 'Booked: ' : ''}${b.name}</b>${b.sub}</span></p><div class="pair"><button class="btn quiet" id="dropStop" aria-label="Remove ${placeName(placeOf(d.stops[j][0]))} from your itinerary">Remove</button>${on ? '<button class="btn quiet" id="unbook">Cancel booking</button>' : `<button class="btn" id="bookStop" aria-label="Book: ${b.name}">Book</button>`}</div></div>`;
+}
+function wireActs(d, j) {
+  const b = bookable(d, j);
+  if ($('#dropStop')) $('#dropStop').onclick = () => dropStop(d, j);
+  if ($('#bookStop')) $('#bookStop').onclick = () => {
+    P.adds.booked = { ...P.adds.booked, [b.key]: `${b.name} ${b.sub}` }; samePlace(); focusOn('#unbook');
+    const box = $('.pl-acts'); reveal(box); setTimeout(() => cheer(box), 200); toast('Booked. This is a demo, so no payment was taken.');
+  };
+  if ($('#unbook')) $('#unbook').onclick = () => { P.adds.booked = { ...P.adds.booked }; delete P.adds.booked[b.key]; samePlace(); focusOn('#bookStop'); toast('Booking cancelled.'); };
+}
+// Stops are numbered by position, so pages remembered for Back are dropped when a day changes.
+function forgetPlaces() { trail = trail.filter(s => s.view !== 'place'); if (trail.length && trail[trail.length - 1].view === 'day') trail.pop(); here = null; }
+function dropStop(d, j) {
+  if (d.stops.length === 1) return toast('A day needs at least one stop.');
+  const b = bookable(d, j), id = placeOf(d.stops[j][0]), name = placeName(id), at = d.name;
+  if (P.adds.booked && P.adds.booked[b.key] && (!b.k || b.k === 'activity')) { P.adds.booked = { ...P.adds.booked }; delete P.adds.booked[b.key]; }
+  if (id === 'lunch') delete P.adds.table;
+  forgetPlaces(); view = 'day'; X.j = -1; X.kind = X.more = null;
+  if (b.k === 'activity') choose({ activity: 'none' }, `I took ${lower(b.name)} out. That morning is free.`);
+  else {
+    P.adds.off = { ...P.adds.off, [d.keys[j]]: true }; P.undo = null;
+    P.say = `${name} is off ${at}.${b.k ? ` Your ${b.k === 'stay' ? 'stay' : 'travel'} is still in the plan at ${rs(cost(b.k, P.c[b.k]))}.` : ''}`; redraw();
+  }
+  focusOn('.dv-side .day-h'); toast('Removed from your itinerary.');
+}
+function putBack(key) {
+  P.adds.off = { ...P.adds.off }; delete P.adds.off[key]; P.say = ''; P.undo = null;
+  if (view === 'place') { forgetPlaces(); openDay(X.day); } else redraw();
+  focusOn(`.day[data-day=${key.split(':')[0]}] .day-h`); toast('Back in your itinerary.');
+}
+
 /* ---------- A stop's details, in the panel to the right of the day map ---------- */
 // X is where the traveller is: the day, the stop, which options are showing and which one is opened up.
 const X = { day: null, j: 0, kind: null, more: null, sat: false, open: null };
@@ -101,11 +160,12 @@ function placeHTML(d, j) {
   const id = placeOf(d.stops[j][0]), info = id === 'lunch' && eatAt().info ? [0, 0, ...eatAt().info] : PLACE[id], spot = spotFor(d, j), r = spot ? null : rideAt(d.k, j);
   return `<section class="pl-main"><header><h1 tabindex="-1">${placeName(id)}</h1>${id === 'lunch' ? stars(eatAt().rate) : ''}<p>Based on Google reviews of travellers (sample)</p></header>
       <div class="pl-about">${id === 'lunch' && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(placeArt(id))}<dl>${info.slice(2).map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl></div>
-      ${spot ? spotHTML(spot, id === 'lunch') : ''}${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section>`;
+      ${id === 'lunch' ? '' : actsHTML(d, j)}${spot ? spotHTML(spot, id === 'lunch') : ''}${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section>`;
 }
 function wirePlace(d, j) {
   const spot = spotFor(d, j), r = spot ? null : rideAt(d.k, j);
   if (spot) wireSpot(spot); if (r) paintOpts(r);
+  wireActs(d, j);
 }
 const satHTML = () => `<div class="maptype" role="group" aria-label="Map type"><button aria-pressed="${!X.sat}" data-sat="">Simplified</button><button aria-pressed="${X.sat}" data-sat="1">Satellite</button></div>`;
 function wireSat() {

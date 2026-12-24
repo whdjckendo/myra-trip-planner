@@ -12,6 +12,7 @@ const ALSO = {
   market: [['kurta', 'Shop for cotton clothes'], ['food', 'Sweets and fresh juice']],
   stay: [['none', 'Cafes in the lanes'], ['yoga', 'Rooftop yoga']]
 };
+const EATING = /Cafe|Tea|Snack|Breakfast|Sweets/;
 function deckOf(d, j) {
   const s = d.stops[j], id = placeOf(s[0]), open = () => openPlace(d.k, j);
   const first = { art: /^Check in/.test(s[0]) ? stayAt().art : stopArt(s[0]), photo: id === 'lunch' && snap(), title: s[0], sub: s[1], go: open };
@@ -27,7 +28,7 @@ function deckOf(d, j) {
     return [first, ...[['bus', 'bus', 'Bus'], ['rent', 'scooter', 'Scooter']].map(([k, a, n]) => ({ art: a, title: `${n} ${to}`, sub: `From ${rs(low(k))}`, go: () => openPlace(d.k, j, k) }))];
   }
   // Cards about food lead to places to eat, never to buses and cabs.
-  return [first, ...(ALSO[id] || []).map(([a, t]) => { const eat = /Cafe|Tea|Snack|Breakfast|Sweets/.test(t); return { art: a, title: t, sub: eat ? 'See places to eat' : 'Also here', go: eat ? () => openPlace(d.k, j, 'food') : open }; })];
+  return [first, ...(ALSO[id] || []).filter(([, t]) => lunchStop() || !EATING.test(t)).map(([a, t]) => { const eat = EATING.test(t); return { art: a, title: t, sub: eat ? 'See places to eat' : 'Also here', go: eat ? () => openPlace(d.k, j, 'food') : open }; })];
 }
 
 let decks = []; // one per place, as { at, cards, n }

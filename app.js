@@ -771,14 +771,14 @@ function dayPlan(cafe) {
     const end = list[list.length - 1]; end.stops.pop();
     end.route = end.route.slice(0, n < 3 ? end.route.lastIndexOf('L400 450') + 8 : end.route.lastIndexOf('800 500') + 7);
   }
-  return list.map((d, i) => ({ ...d, name: dayName(addDays(startDay(n), i)), date: shortDate(addDays(startDay(n), i)) }));
+  return list.map(withoutOff).map((d, i) => ({ ...d, name: dayName(addDays(startDay(n), i)), date: shortDate(addDays(startDay(n), i)) }));
 }
 function mapHTML(cafe) {
   const D = dayPlan(cafe), has = s => D.some(d => d.stops.some(x => x[0].includes(s)));
   const st = START[P.c.transport];
   const tags = [[...st.tag, '', placeOf(st.fri[0])], [eatAt().name, 574, 398, '', cafe, 'lunch'], ['Triveni Ghat', 400, 470, 'm', '', 'triveni'],
     ...[['Check in', ['Your stay, Tapovan', 580, 232, 'l']], ['Parmarth', ['Parmarth Niketan', 792, 356, '']], ['Shivpuri', ['Shivpuri', 952, 56, '']], ['Neer Garh', ['Neer Garh waterfall', 670, 116, 'l']], ['Beatles', ['Beatles Ashram', 822, 486, '']],
-      ['Kunjapuri', ['Kunjapuri temple', 300, 190, 'm']], ['Yoga', ['Yoga class', 540, 186, 'l']], ['Ram Jhula', ['Ram Jhula market', 494, 440, '']]].filter(x => has(x[0])).map(x => [...x[1], '', placeOf(x[0])])];
+      ['Kunjapuri', ['Kunjapuri temple', 300, 190, 'm']], ['Yoga', ['Yoga class', 540, 186, 'l']], ['Ram Jhula', ['Ram Jhula market', 494, 440, '']]].filter(x => has(x[0])).map(x => [...x[1], '', placeOf(x[0])])].filter(t => D.some(d => d.stops.some(s => placeOf(s[0]) === t[5])));
   X.open = X.open || [D[0].k];
   return canvasHTML(D, tags) + `<div class="days">${D.map((d, i) => dayHTML(d, i)).join('')}</div>`;
 }
@@ -800,8 +800,9 @@ function canvasHTML(D, tags) {
 const NEXT = '<svg class="to" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1.500L20 6l-5 4.500"/></svg>';
 const dayHTML = (d, i, open) => { const rode = added(P.c).filter(r => r.day.k === d.k), all = view === 'plan', shut = all && !X.open.includes(d.k);
   return `<div class="day ${all ? 'tint' : ''} ${shut ? 'shut' : ''}" data-day="${d.k}" style="--c:var(--${d.k})"><button class="day-h"><span class="scene">${d.stops.map(s => /Lunch/.test(s[0]) && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(stopArt(s[0]))).join(all && d.stops.length < 4 ? NEXT : '')}</span><span><b>Day ${i + 1}: ${view === 'plan' && days() > 3 ? d.name.slice(0, 3) : d.name}</b><span class="date">${d.date}</span></span></button>${all ? `<button class="day-tog" aria-expanded="${!shut}" aria-label="Stops on day ${i + 1}">${CHEV}</button>` : ''}${d.stops.map((s, j) => { const r = rode.find(x => x.j === j);
-    return `<button class="stop" data-stop="${d.k} ${j}" ${open === j ? 'aria-current="true"' : ''}><i class="pin">${j + 1}</i><span class="t">${stopLink(s[0])}</span><time>${s[1]}</time></button>${noteOf(s[0]) ? `<p class="rode"><span>${noteOf(s[0])}</span></p>` : ''}${r ? `<p class="rode"><span>${r.s.name}</span><time>${clock(r.s.dep)}</time></p>` : ''}`; }).join('')}</div>`; };
+    return `<button class="stop" data-stop="${d.k} ${j}" ${open === j ? 'aria-current="true"' : ''}><i class="pin">${j + 1}</i><span class="t">${stopLink(s[0])}</span><time>${s[1]}</time></button>${[noteOf(s[0]), isBooked(bookable(d, j)) && 'Booked'].filter(Boolean).map(t => `<p class="rode"><span>${t}</span></p>`).join('')}${r ? `<p class="rode"><span>${r.s.name}</span><time>${clock(r.s.dep)}</time></p>` : ''}`; }).join('')}${d.off.map(o => `<p class="was-off"><span>${o.name} removed</span><button class="link" data-back="${o.key}" aria-label="Put back ${o.name}">Put back</button></p>`).join('')}</div>`; };
 function wireDays() {
+  $$('[data-back]').forEach(b => b.onclick = () => putBack(b.dataset.back));
   $$('.day-h').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.day; view === 'day' ? $('.dv-all').click() : openDay(k, b.parentNode.getBoundingClientRect()); });
   $$('.day-tog').forEach(b => b.onclick = () => {
     const card = b.parentNode, k = card.dataset.day, on = !X.open.includes(k);
@@ -813,7 +814,7 @@ function wireDays() {
 // Small arrows along each route show which way the day goes.
 function drawArrows() {
   $$('.plan .route').forEach(p => {
-    const len = p.getTotalLength(), n = Math.max(1, Math.round(len / 260));
+    const len = p.getTotalLength(), n = len < 40 ? 0 : Math.max(1, Math.round(len / 260));
     for (let i = 0; i < n; i++) {
       const at = len * (i + .5) / n, a = p.getPointAtLength(at - 2), b = p.getPointAtLength(at + 2);
       p.insertAdjacentHTML('afterend', `<path d="M-6-7L4 0L-6 7" transform="translate(${b.x} ${b.y}) rotate(${Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI})" stroke="${p.getAttribute('stroke')}" stroke-width="2.500"/>`);
@@ -857,13 +858,13 @@ function review() {
   if (!again) { V.plans = V.transport = V.activity = V.food = false; P.say = ''; P.undo = null; }
   view = 'review'; save();
   const n = days(), t = total(P.c), all = plans(), over = limit() === null ? 0 : t - limit();
-  const book = items().filter(k => k !== 'food').reduce((s, k) => s + cost(k, P.c[k]), extras(P.c));
+  const book = items().filter(k => k !== 'food' && !itemBooked(k)).reduce((s, k) => s + cost(k, P.c[k]), extras(P.c));
   const gap = d => d === 0 ? 'Same price' : `${rs(Math.abs(d))} ${d < 0 ? 'less' : 'more'}`;
   // The closest alternatives by price come first.
   const others = k => Object.keys(DATA[k].opts).filter(v => v !== P.c[k]).map(v => [v, total({ ...P.c, [k]: v }) - total(P.c)]).sort((x, y) => Math.abs(x[1]) - Math.abs(y[1]));
   const swaps = (k, max) => `<div class="rv-swaps" role="group" aria-label="Swap for">${others(k).slice(0, max).map(([v, d]) => { const o = DATA[k].opts[v], name = k === 'food' ? o.d : o.n;
     return `<button class="rv-card" data-swap="${k}" data-v="${v}">${art(artOf(k, v), 'top')}<b>${name}</b>${k === 'food' ? '' : `<span>${perWay(o.d)}</span>`}<strong>${gap(d)}</strong></button>`; }).join('')}</div>`;
-  const row = (k, sub, link = '') => `<div class="rv-row">${art(artOf(k))}<div><b>${bookingName(k)}</b>${sub ? `<span>${sub}</span>` : ''}</div>${link}<strong>${rs(cost(k, P.c[k]))}</strong></div>`;
+  const row = (k, sub, link = '') => `<div class="rv-row">${art(artOf(k))}<div><b>${bookingName(k)}</b>${sub || itemBooked(k) ? `<span>${[sub, k !== 'food' && itemBooked(k) && 'Booked'].filter(Boolean).join('. ')}</span>` : ''}</div>${link}<strong>${rs(cost(k, P.c[k]))}</strong></div>`;
   const toggle = (k, closed, open) => `<button class="link" data-panel="${k}" aria-expanded="${!!V[k]}">${V[k] ? open : closed}</button>`;
   const act = pick('activity'), isAct = s => /^(Rafting|Guided riverside)/.test(s[0]);
   const day = (d, i) => {
@@ -874,7 +875,7 @@ function review() {
       return `<li class="rv-card">${/Lunch/.test(s[0]) && snap() ? '<img class="art top photo" src="assets/cafe.jpg" alt="">' : art(s[2] ? stopArt(s[0]) : 'relax', 'top')}<time>${s[1]}</time><b>${s[0]}</b>${noteOf(s[0]) ? `<span>${noteOf(s[0])}</span>` : ''}${swap ? `<div>${act.p ? `<strong>${rs(cost('activity', P.c.activity))}</strong>` : ''}${toggle('activity', act.p ? 'Change' : 'Add an activity', 'Close')}</div>` : ''}</li>`; }).join('')}</ol>${has && V.activity ? swaps('activity') : ''}</section>`;
   };
   show(`<div class="rv">
-    <section class="rv-main"><header><h1>Want to change anything?</h1><p class="lead">Rishikesh, ${dateRange(n)}.${isGroup() ? ' Prices are per person.' : ''} Nothing is booked until you confirm.</p></header>
+    <section class="rv-main"><header><h1>Want to change anything?</h1><p class="lead">Rishikesh, ${dateRange(n)}.${isGroup() ? ' Prices are per person.' : ''} ${['transport', 'stay', 'activity'].some(k => items().includes(k) && itemBooked(k)) ? 'The rest is booked when you confirm.' : 'Nothing is booked until you confirm.'}</p></header>
       <div class="rv-list" tabindex="0" role="region" aria-label="Your trip">
         ${V.plans ? `<section class="rv-plans" aria-label="Compare plans"><h2>Compare plans</h2><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></section>` : ''}
         <section>${row('transport')}<div class="rv-choice">${swaps('transport', V.transport ? 3 : 2)}${toggle('transport', 'Choose different transport', 'Show fewer')}</div></section>

@@ -58,8 +58,8 @@ const fields = r => `<div class="tb-f"><span id="tbT">Time</span><div class="tb-
 function bookHTML(r) {
   const t = table(), n = eatAt().name, call = `<button class="call" data-call="${n}" aria-label="Call ${n}">${CALL}<span>Call</span></button>`;
   return `<section class="table ${t ? 'done' : ''}" aria-label="Book a table at ${n}">${t
-    ? `<i class="tick">${TICK}</i><p tabindex="-1"><b>Table for ${folk(t.n)} at ${clock(r.at + t.late)}</b><span>This is a demo, so nothing was sent to ${n}.</span></p><div class="tb-acts">${call}<button class="btn quiet" id="untable">Cancel booking</button></div>`
-    : `${fields(r)}<div class="tb-acts">${call}<button class="btn" id="bookTable">Book a table</button></div>`}</section>`;
+    ? `<i class="tick">${TICK}</i><p tabindex="-1"><b>Table for ${folk(t.n)} at ${clock(r.at + t.late)}</b><span>This is a demo, so nothing was sent to ${n}.</span></p><div class="tb-acts">${call}<div class="pair"><button class="btn quiet" id="dropStop" aria-label="Remove ${n} from your itinerary">Remove</button><button class="btn quiet" id="untable">Cancel booking</button></div></div>`
+    : `${fields(r)}<div class="tb-acts">${call}<div class="pair"><button class="btn quiet" id="dropStop" aria-label="Remove ${n} from your itinerary">Remove</button><button class="btn" id="bookTable" aria-label="Book a table at ${n}">Book</button></div></div>`}</section>`;
 }
 // Returns the booking being filled in: minutes after the planned lunch time, and how many people.
 function wireTable(root) {
