@@ -78,15 +78,15 @@ function paintDeck(n) {
 // In narrow windows the panel sits below the map, so it scrolls into view.
 function showPanel() { focusOn('.pl-main h1'); if (!matchMedia('(min-width:1101px)').matches) reveal($('.pl-main')); }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-// A spring that runs 15% past its end before it settles.
+// A spring that runs 3% past its end before it settles.
 const BOUNCE = (() => {
-  const z = .517, r = Math.sqrt(1 - z * z), at = t => 1 - Math.exp(-z * 11 * t) * (Math.cos(r * 11 * t) + z / r * Math.sin(r * 11 * t));
+  const z = .745, r = Math.sqrt(1 - z * z), at = t => 1 - Math.exp(-z * 11 * t) * (Math.cos(r * 11 * t) + z / r * Math.sin(r * 11 * t));
   return `linear(${Array.from({ length: 41 }, (_, i) => i === 40 ? 1 : at(i / 40).toFixed(4)).join(',')})`;
 })();
 // Moving between days: the open day folds into its row while the new one unfolds from its own, in place.
 function unfold({ was, row, tall }) {
   const side = $('.dv-side'), card = $('.day', side), old = $(`[data-go-day="${was}"]`, side), clip = { overflow: 'hidden' }, top = { ...clip, alignItems: 'flex-start', paddingTop: '13px' };
-  const easing = CSS.supports('transition-timing-function', BOUNCE) ? BOUNCE : 'cubic-bezier(.3,1.5,.5,1)';
+  const easing = CSS.supports('transition-timing-function', BOUNCE) ? BOUNCE : 'cubic-bezier(.3,1.3,.5,1)';
   side.style.overflow = 'hidden';
   if (old) old.animate([{ ...top, height: tall + 'px' }, { ...top, height: row + 'px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
   card.animate([{ ...clip, height: row + 'px' }, { ...clip, height: card.offsetHeight + 'px' }], { duration: 700, easing }).onfinish = () => { side.style.overflow = ''; };
