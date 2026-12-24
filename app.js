@@ -299,7 +299,7 @@ dlg.addEventListener('close', () => {
 const PHOTO_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.5"/></svg>';
 const promptBox = (ph, send) => `<form class="prompt"><div class="prompt-box"><div class="ta"><div class="ghost" aria-hidden="true"></div><textarea rows="1" aria-label="Message Myra" placeholder="${ph}"></textarea></div>
   <div class="attach"></div><button class="btn">${send}</button></div>
-  <div class="prompt-more"><button type="button" class="photo-btn">${PHOTO_ICON}Add a photo or saved post</button><button type="button" class="link sample">Use the sample cafe post</button>
+  <div class="prompt-more"><button type="button" class="photo-btn">${PHOTO_ICON}<span>Add a photo or saved post</span></button>
   <input type="file" accept="image/*" hidden></div></form>`;
 const attachedHTML = () => S.photo ? `<div class="attached"><img src="${S.photo.src}" alt="${S.photo.sample ? 'Food on a cafe table above the river' : 'Your photo'}"><div><b>${S.photo.sample ? 'Saved post' : 'Your photo'}</b><span>1 photo added</span></div></div>` : '';
 
@@ -317,7 +317,7 @@ function wirePrompt(onSend, ghost, focus) {
   };
   const attach = () => {
     $('.attach', f).innerHTML = fresh ? attachedHTML().replace(/<\/div><\/div>$/, '<button type="button" class="link">Remove</button></div></div>') : '';
-    $('.sample', f).hidden = !!S.photo; $('.photo-btn', f).hidden = !!S.photo && !fresh;
+    $('.photo-btn span', f).textContent = fresh ? 'Use your own photo' : 'Add a photo or saved post'; $('.photo-btn', f).hidden = !!S.photo && !fresh;
     const rm = $('.attach .link', f); if (rm) rm.onclick = () => { S.photo = null; fresh = false; attach(); };
     paint();
   };
@@ -326,10 +326,10 @@ function wirePrompt(onSend, ghost, focus) {
     if (e.key === 'Tab' && !e.shiftKey && rest()) { e.preventDefault(); ta.value += rest(); paint(); }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!send.disabled) f.requestSubmit(); }
   };
-  $('.photo-btn', f).onclick = () => file.click();
+  // The first click brings in the sample cafe post. After that, the same button swaps it for the traveller's own photo.
+  $('.photo-btn', f).onclick = () => { if (S.photo) return file.click(); S.photo = { src: 'assets/cafe.jpg', sample: true }; fresh = true; attach(); };
   // The photo stays in this browser tab. It is never uploaded.
   file.onchange = () => { if (file.files[0]) { S.photo = { src: URL.createObjectURL(file.files[0]) }; fresh = true; attach(); } };
-  $('.sample', f).onclick = () => { S.photo = { src: 'assets/cafe.jpg', sample: true }; fresh = true; attach(); };
   f.onsubmit = e => { e.preventDefault(); if (send.disabled) return; const t = ta.value.trim(); S.text = ''; onSend(t, fresh); };
   attach();
   // On touch screens, focusing would open the keyboard over the options.
@@ -502,7 +502,7 @@ function itinerary() {
     ${heard ? `<div class="reply"><img src="assets/myra.svg" alt="Myra" width="43" height="48"><p>${esc(heard.text)}</p></div>` : ''}
     <div class="signin">${art('ticket')}<div><h2>Sign in for a plan that fits you better</h2><p class="lead">Myra can use your past trips, saved travellers and stay preferences. Your answers are kept.</p>
       <div class="acts"><button class="link" id="skip">Continue without signing in</button><button class="btn" id="signin">Sign in</button></div></div></div></div>`);
-  if ($('#edit')) $('#edit').onclick = () => { const { text } = said, ph = said.photo && S.photo; start(A.place); S.text = text; const ta = $('.prompt textarea'); ta.value = text; ta.dispatchEvent(new Event('input')); if (ph && ph.sample) $('.sample').click(); };
+  if ($('#edit')) $('#edit').onclick = () => { const { text } = said, ph = said.photo && S.photo; start(A.place); S.text = text; const ta = $('.prompt textarea'); ta.value = text; ta.dispatchEvent(new Event('input')); if (ph && ph.sample) $('.photo-btn').click(); };
   $('#signin').onclick = () => { S.signedIn = true; working(); toast('Demo sign-in. No account details needed.'); };
   $('#skip').onclick = working;
 }

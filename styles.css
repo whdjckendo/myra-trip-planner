@@ -171,7 +171,7 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 .kept{color:var(--text2)}.kept .link{margin-right:10px}
 .days{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(218px,1fr);overflow-x:auto;padding:2px}
 @media(max-width:1100px){.days{padding:16px}}
-@media(max-width:700px){.chat{width:calc(100% - 32px)}.turn,.places{margin-left:0}.places{grid-template-columns:1fr}.turn{padding:16px}.fork .btn{width:100%}.fork p{flex-basis:100%}.composer{padding-bottom:12px}.composer .sample{display:none}.days{grid-auto-flow:row;grid-auto-columns:auto}.mine{max-width:90%}}
+@media(max-width:700px){.chat{width:calc(100% - 32px)}.turn,.places{margin-left:0}.places{grid-template-columns:1fr}.turn{padding:16px}.fork .btn{width:100%}.fork p{flex-basis:100%}.composer{padding-bottom:12px}.days{grid-auto-flow:row;grid-auto-columns:auto}.mine{max-width:90%}}
 
 /* Illustrations: isometric, flat colour, hard shadows, on light blue */
 :root{--sky:#cce8ff} /* the backdrop behind the phone */
