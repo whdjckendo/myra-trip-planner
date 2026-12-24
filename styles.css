@@ -685,6 +685,23 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 #book:not(:disabled)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 22px 4px color-mix(in srgb,var(--action) 42%,transparent);animation:bookGlow 2.8s ease-in-out infinite alternate}@keyframes bookGlow{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#book:not(:disabled)::after{animation:none;opacity:0}}
 
+/* ---------- Loading states ---------- */
+:root{--sk:color-mix(in srgb,var(--line) 78%,var(--surface));--sk2:color-mix(in srgb,var(--line) 34%,var(--surface))}#phone{--sk:#e2e4e6;--sk2:#f3f4f5}
+.sk-rel{position:relative}.sk-on{pointer-events:none;color:transparent!important}
+.sk-on>:not(.sk),.sk-on>:not(.sk) *{color:transparent!important}.sk-on>:not(.sk) :is(img,svg,.stars,input[type=radio],.cmp-over,.added),.sk-on>:is(img,svg,.stars){visibility:hidden}
+.sk-on .btn,.sk-on.cabin button{background:none!important;border-color:transparent!important;box-shadow:none!important}
+.sk{position:absolute;inset:0;z-index:2}.sk span,.sk-tiles span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sk i,.find-row i,.sk-tiles i,.sk-img{background:linear-gradient(100deg,var(--sk) 35%,var(--sk2) 50%,var(--sk) 65%) 100% 0/280% 100%;animation:skSweep 1.2s linear infinite}.sk i{position:absolute}@keyframes skSweep{to{background-position:-40% 0}}
+.wa-map.sk-map{background:linear-gradient(100deg,var(--sk) 35%,var(--sk2) 50%,var(--sk) 65%) 100% 0/280% 100%;animation:skSweep 1.2s linear infinite}.wa-map.sk-map>*{visibility:hidden}
+.sk-tiles{position:absolute;inset:0;z-index:4;display:grid;grid:repeat(3,1fr)/repeat(4,1fr);gap:2px;background:var(--surface)}
+.finding>:not(.find){display:none!important}.find{display:grid;gap:10px}.find p{display:flex;align-items:center;gap:10px;color:var(--text2);font-size:16px;min-height:28px}
+.find-row{display:grid;gap:8px;align-content:center;min-height:58px;padding:10px 14px;border:1px solid var(--line);border-radius:10px}.find-row i{height:12px;width:58%;border-radius:4px}.find-row i+i{height:10px;width:36%}
+.spin{display:inline-block;flex:none;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+button[aria-busy=true]{cursor:progress}button>.spin{margin-right:10px;vertical-align:-2px}
+#restart[aria-busy]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+.chat .thinking p.dots{align-items:center;padding:0;min-height:40px}.thinking .dots i{background:var(--text3)}.arrive{animation:rise .24s ease-out}
+@media(prefers-reduced-motion:reduce){.sk i,.find-row i,.sk-tiles i,.sk-img,.wa-map.sk-map{animation:none;background:var(--sk)}}
+
 /* ---------- Prototype stages: a bar for viewers, below the pop-up ---------- */
 .staged{--bar:68px}.staged body{padding-bottom:var(--bar)}
 #stages{position:fixed;inset:auto auto 12px 50%;translate:-50% 0;margin:0;border:0;background:none;color:#fff;padding:0;overflow:visible}
@@ -700,12 +717,13 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 .staged #pair .pair-in{padding-bottom:calc(var(--bar) + 6px)}
 .staged #toast{bottom:calc(var(--bar) + 12px)}
 @media(max-width:1100px){.staged dialog:has(.sum-bar) #toast{bottom:calc(142px + var(--bar))}}
-@media(max-width:1000px){#stages>div{padding-left:4px}#stages span{display:none}}
-@media(max-width:860px){#stages li button{padding:0 10px}#stages>button{padding:0 14px 0 12px}}
-@media(max-width:760px){#stages li button{padding:0 7px}}
-@media(max-width:700px){.staged{--bar:56px}
+@media(max-width:1160px){#stages>div{padding-left:4px}#stages span{display:none}}
+@media(max-width:1020px){#stages li button{padding:0 10px}#stages>button{padding:0 14px 0 12px}}
+@media(max-width:900px){.staged{--bar:56px}
 #stages{inset:auto 0 0;translate:none;width:100%;max-width:none;height:var(--bar);border-top:1px solid #4a4a4a;background:#000;padding:4px}#stages:popover-open{gap:0}#stages>*{border:0;box-shadow:none}#stages>div{flex:1 1 auto;padding:0}#stages ol{width:100%;gap:0}#stages li{flex:1 1 auto}
 #stages li button,#stages>button{width:100%;min-height:47px;flex-direction:column;justify-content:center;gap:0;padding:0;border-radius:8px;font-size:12px;line-height:16px}#stages i{font-size:11px;line-height:14px}
 #stages>button{flex:none;width:auto;padding:0 6px;margin-left:9px;position:relative}#stages>button::before{content:"";position:absolute;left:-5px;top:8px;bottom:8px;width:1px;background:#4a4a4a}#stages>button svg{width:14px;height:14px}#stages em{display:none}#stages u{display:inline;text-decoration:none}
-.staged #myra{margin:auto 0 0;height:calc(100dvh - 24px - var(--bar))}}
+}
+@media(max-width:700px){.staged #myra{margin:auto 0 0;height:calc(100dvh - 24px - var(--bar))}}
+@media(max-width:400px){#stages>button{padding:0 4px;margin-left:7px}}
 @media(max-width:350px){#stages li button,#stages>button{font-size:11px}#stages>button{padding:0 3px;margin-left:7px}}

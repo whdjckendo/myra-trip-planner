@@ -6,7 +6,7 @@
 function tripState() { return structuredClone({ view, A, log, current, built, extra, focusItem, lastLean, P, S, X, V, trail, down: [...down] }); }
 function carryOn(s) {
   s = structuredClone(s);
-  ({ A, log, current, built, extra, focusItem, lastLean } = s);
+  ({ A, log, current, built, extra, focusItem, lastLean } = s); log.forEach(e => SPOKEN.add(e));
   Object.assign(P, s.P); Object.assign(S, s.S); Object.assign(X, s.X); Object.assign(V, s.V);
   down.clear(); s.down.forEach(x => down.add(x));
   here = null; trail = s.trail; view = s.view;
@@ -19,6 +19,7 @@ let pair = null;
 const frames = () => $$('iframe', pair);
 function comparePair() {
   if (pair) return;
+  $('#restart').setAttribute('aria-busy', 'true');
   const now = tripState(); let ready = 0;
   document.body.insertAdjacentHTML('beforeend', '<dialog id="pair" aria-label="Compare two trips"><div class="pair-in"><div><iframe src="?pane=1&t=' + Date.now() + '" title="Trip 1"></iframe></div><div><iframe src="?pane=2&t=' + Date.now() + '" title="Trip 2"></iframe></div></div></dialog>');
   pair = $('#pair'); pair.addEventListener('cancel', e => e.preventDefault());
@@ -26,7 +27,7 @@ function comparePair() {
   frames().forEach((f, i) => f.addEventListener('load', () => {
     if (!pair) return;
     f.contentWindow.openPane(i ? null : now);
-    if (++ready === 2) { pair.classList.add('ready'); dlg.close(); frames()[1].focus(); }
+    if (++ready === 2) { pair.classList.add('ready'); $('#restart').removeAttribute('aria-busy'); dlg.close(); frames()[1].focus(); }
   }, { once: true }));
   pair.showModal(); fitPair();
 }

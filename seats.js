@@ -59,7 +59,7 @@ function wireBook(d, j) {
   on('[data-seat]', () => openSeats(i.seat));
   // The stop is in the plan already, so this keeps it, with its seat, to pay for later.
   on('[data-add]', () => { X.pay = false; P.adds.kept = { ...P.adds.kept, [i.b.k]: pickSig(i.b.k) }; samePlace(); focusOn('#bookStop'); const got = seatNote(i.seat); sayAdded(i.b.name, `${got ? `${got}. ` : ''}Pay when you review the trip.`, true); });
-  on('[data-pay]', () => { setBooked(i.b.key, `${i.b.name} ${i.b.sub}`); X.pay = false; samePlace(); focusOn('#unbook'); const a = $('.pl-acts'); reveal(a); setTimeout(() => cheer(a), 200); toast('Booked. This is a demo, so no payment was taken.'); });
+  on('[data-pay]', e => busy(e.currentTarget, 'Processing…', () => { setBooked(i.b.key, `${i.b.name} ${i.b.sub}`); X.pay = false; samePlace(); focusOn('#unbook'); const a = $('.pl-acts'); reveal(a); setTimeout(() => cheer(a), 200); toast('Booked. This is a demo, so no payment was taken.'); }));
 }
 
 /* A service in the list of other options */
@@ -67,12 +67,12 @@ const svcBooked = (r, s) => s.kind === 'raft' ? !!rafter() && P.adds.raft.i === 
 function wirePay(box, r, s, fail) {
   const seat = $('[data-seat]', box), pay = $('[data-pay]', box), un = $('[data-unpay]', box), back = () => focusOn(`.svc[data-i="${s.i}"] .svc-go`);
   if (seat) seat.onclick = () => openSeats(rideSeat(r, s));
-  if (pay) pay.onclick = () => {
+  if (pay) pay.onclick = () => busy(pay, 'Processing…', () => {
     if (s.name === FULL) return fail();
     P.adds[r.key] = { kind: s.kind, i: s.i };
     if (s.kind === 'raft') { const b = { name: bookingName('activity'), sub: `${rs(cost('activity', 'raft'))}${isGroup() ? ' per person' : ''}` }; setBooked('activity', `${b.name} ${b.sub}`); } else setBooked(`svc:${r.key}`, s.name);
     X.more = null; samePlace(); back(); const card = $(`.svc[data-i="${s.i}"]`); reveal(card); setTimeout(() => cheer(card), 260); toast('Booked. This is a demo, so no payment was taken.');
-  };
+  });
   if (un) un.onclick = () => { setBooked(s.kind === 'raft' ? 'activity' : `svc:${r.key}`); samePlace(); back(); toast('Booking cancelled.'); };
 }
 
@@ -103,4 +103,5 @@ function openSeats(s) {
   $('[data-ok]', seatBox).onclick = () => { P.adds.seats = { ...P.adds.seats, [s.key]: { sig: s.sig, list: mine } }; samePlace(); seatBox.close(); const b = $('.buy'); if (b) reveal(b); toast(`${seatWord(mine)} ${need > 1 ? 'are' : 'is'} yours.`); };
   paint(); seatBox.showModal(); $('.cabin', seatBox).scrollTop = 0;
   const first = $('[data-n][aria-pressed=true]', seatBox) || $('[data-n]:not(:disabled)', seatBox); first.focus(); first.scrollIntoView({ block: 'nearest' });
+  endSkeleton($('.cabin', seatBox)); if (firstTime(`seats ${s.key} ${s.sig}`)) skeleton($('.cabin', seatBox), 900, 'Checking which seats are free');
 }

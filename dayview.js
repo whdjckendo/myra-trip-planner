@@ -62,6 +62,7 @@ function openDay(k, from, j = -1, kind = null) {
   $$('[data-go-day]').forEach(b => b.onclick = () => openDay(b.dataset.goDay, { was: X.day, row: b.offsetHeight, tall: $('.dv-side .day').offsetHeight }));
   $('.pl-main, .side').scrollTop = scroll;
   if (!stay) { focusOn('.dv-side .day-h'); slide(from); }
+  j < 0 ? loadPlan() : loadStop(placeOf(d.stops[j][0]), kind);
 }
 function paintDeck(n) {
   const x = decks[n], c = x.cards[x.n], many = x.cards.length, box = $(`.deck[data-n="${n}"]`);

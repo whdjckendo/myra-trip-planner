@@ -51,7 +51,7 @@ $('#toBtn').onclick = openDrop;
 function openDrop() {
   drop.hidden = false; toField.classList.add('open'); $('#toBtn').setAttribute('aria-expanded', 'true');
   const v = $('#toVal'); destInput.value = v.classList.contains('empty') ? '' : v.textContent;
-  results(); destInput.focus();
+  results(); destInput.focus(); if (firstTime('places')) skeleton($('#destResults'), 600, 'Loading places');
 }
 function closeDrop() { drop.hidden = true; toField.classList.remove('open'); $('#toBtn').setAttribute('aria-expanded', 'false'); }
 document.addEventListener('pointerdown', e => { if (!drop.hidden && !toField.contains(e.target)) closeDrop(); });
@@ -60,7 +60,7 @@ destInput.addEventListener('input', results);
 destInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#destResults .city'); if (b) b.click(); } });
 
 function results() {
-  const q = destInput.value.trim().toLowerCase(), box = $('#destResults');
+  const q = destInput.value.trim().toLowerCase(), box = $('#destResults'); endSkeleton(box);
   const cityRow = c => `<button class="city" data-city="${c[0]}"><span><b>${c[0]}</b>${c[1]}</span><strong>${c[2]}</strong></button>`;
   const rishi = q.length > 1 && 'rishikesh'.startsWith(q);
   if (rishi) {
@@ -350,7 +350,7 @@ let focusItem = null;
 
 function resetTrip(place) {
   lastLean = 50; A = place ? { place } : {}; A.oneWay = $('[data-trip=one]').getAttribute('aria-pressed') === 'true'; log = []; current = null; built = false; extra = false; focusItem = null; P.c = {}; P.adds = {}; X.open = null; view = 'start';
-  S.text = ''; S.photo = null; S.gated = false; down.clear();
+  S.text = ''; S.photo = null; S.gated = false; down.clear(); LOADED.clear();
 }
 function start(place) {
   resetTrip(place);
@@ -446,7 +446,7 @@ function wireOptions() {
 }
 
 function chat(ask, typed) {
-  view = 'chat';
+  const from = view; view = 'chat';
   current = ask || nextQ();
   const more = left(false).length, bonus = left(true).length, done = !current;
   const line = e => e.places ? `<div class="places">${PLACES.map(p => `<button class="opt" data-place="${p[0]}">${art(p[2], 'top')}<b>${p[0]}</b><span>${p[1]}</span></button>`).join('')}</div>`
@@ -469,6 +469,7 @@ function chat(ask, typed) {
   if ($('#askMore')) $('#askMore').onclick = () => { extra = true; chat(); };
   stage.scrollTop = stage.scrollHeight;
   if (!typed) focusOn('.turn h2');
+  think(from, typed);
 }
 // One way leaves out the trip home and its fare. In the chat it waits for the days, on the map it applies at once.
 function setWay(one) {
@@ -543,6 +544,7 @@ function openLast() {
   P.c = d.c; P.adds = d.adds || {}; S.photo = d.cafe ? { src: 'assets/cafe.jpg', sample: true } : null; S.gated = built = true;
   me('Reload last itinerary'); say('Here’s your last itinerary. Tell me what to change.');
   P.open = P.undo = null; P.say = 'Here’s your last itinerary, as you left it.'; render();
+  mapSkeleton(900, 'Loading your map'); skeleton($('.side'), 900, 'Loading your itinerary');
 }
 
 /* ---------- Myra: the plan (all sample data, per person) ---------- */
@@ -653,6 +655,7 @@ function render() {
   if (!!was === infoOn()) $('.side').scrollTop = scroll;
   drawArrows(); fitMap(); wireSat(); wireSide();
   if (!roomy.matches && same) stage.scrollTop = part === before ? top : part === 'plan' ? planTop : 0;
+  loadPlan();
 }
 function sideHTML() {
   if (P.filters) return filtersHTML();
@@ -992,7 +995,8 @@ function review() {
   });
   $$('[data-plan]').forEach(b => b.onclick = () => { const k = b.dataset.plan; choose(all[k].c, `You’re now on the “${all[k].n}” plan.`); focusOn(`[data-plan=${k}]`); });
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = 'Changed back.'; review(); focusOn('#book'); };
-  $('#book').onclick = booked;
+  $('#book').onclick = e => busy(e.currentTarget, 'Booking your trip…', booked);
+  loadReview();
 }
 function booked() {
   view = 'finish';

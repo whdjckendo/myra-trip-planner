@@ -137,16 +137,16 @@ function waForward() {
     <footer><button class="wa-cta" data-share>Share with another app</button></footer></section>`;
 }
 function waFile(m, i) {
-  return `<div class="bub card file"><button class="wa-file" data-act="pdf" data-m="${i}" aria-label="Open ${pdfName()}">${WA_I.pdf}<span><b>${pdfName()}</b><small data-size="${i}">${m.stops ? 'Updated, PDF' : 'PDF'}</small></span></button><span class="meta"><time>${W.at}</time></span>
+  return `<div class="bub card file"><button class="wa-file" data-act="pdf" data-m="${i}" aria-label="Open ${pdfName()}">${WA_I.pdf}<span><b>${pdfName()}</b><small data-size="${i}">Preparing PDF…</small></span></button><span class="meta"><time>${W.at}</time></span>
     <div class="wa-two"><button class="wa-act" data-act="pdf" data-m="${i}">Open</button><button class="wa-act" data-act="forward" data-m="${i}">${WA_I.fwd}Forward</button></div></div>`;
 }
 const waStops = i => W.log[i] ? W.log[i].stops : W.trip && W.stops.some(s => s.was) ? W.stops : null;
 // The file is made as soon as its message appears, so it opens and shares at once.
 function wireFiles() {
-  W.log.forEach((m, i) => { if (m.kind === 'pdf') itineraryPdf(m.stops).then(r => { const e = $(`#phone [data-size="${i}"]`); if (e) e.textContent = `${m.stops ? 'Updated, ' : ''}${r.pages} ${r.pages === 1 ? 'page' : 'pages'}, ${Math.round(r.blob.size / 1024)} KB, PDF`; }).catch(() => {}); });
+  W.log.forEach((m, i) => { if (m.kind === 'pdf') itineraryPdf(m.stops).then(r => { const e = $(`#phone [data-size="${i}"]`); if (e) e.textContent = `${m.stops ? 'Updated, ' : ''}${r.pages} ${r.pages === 1 ? 'page' : 'pages'}, ${Math.round(r.blob.size / 1024)} KB, PDF`; }).catch(() => { const e = $(`#phone [data-size="${i}"]`); if (e) e.textContent = 'PDF'; }); });
   if (!W.fwd) return;
   const from = W.fwd, end = note => { W.fwd = null; if (note) W.log.push({ kind: 'note', text: note }); waPaint(!!note); };
   $('[data-nofwd]').onclick = () => end();
   $$('[data-chat]').forEach(b => b.onclick = () => end(`Forwarded to ${WA_CHATS[b.dataset.chat][0]}. Sample chat, nothing was sent.`));
-  $('[data-share]').onclick = async () => { const how = await sharePdf(waStops(from.m)); if (W.fwd === from) end(how === 'saved' ? 'PDF saved to your downloads. Send it from any app.' : ''); };
+  $('[data-share]').onclick = async e => { const job = sharePdf(waStops(from.m)); busy(e.currentTarget, 'Preparing PDF…', job); const how = await job; if (W.fwd === from) end(how === 'saved' ? 'PDF saved to your downloads. Send it from any app.' : ''); };
 }

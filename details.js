@@ -40,7 +40,7 @@ function wireInfo() {
   if ($('#infoDone')) $('#infoDone').onclick = closeInfo;
   on('[data-seat]', () => openSeats(i.seat));
   on('[data-add]', keepPick);
-  on('[data-pay]', () => { setBooked(k, `${i.b.name} ${i.b.sub}`); render(); focusOn('.info [data-unpay]'); cheer($('.info .bk')); toast('Booked. This is a demo, so no payment was taken.'); });
+  on('[data-pay]', e => busy(e.currentTarget, 'Processing…', () => { setBooked(k, `${i.b.name} ${i.b.sub}`); render(); focusOn('.info [data-unpay]'); cheer($('.info .bk')); toast('Booked. This is a demo, so no payment was taken.'); }));
   on('[data-unpay]', () => { setBooked(k); render(); focusOn('.info [data-pay]'); toast('Booking cancelled.'); });
 }
 // Picking a new card redraws the page by itself. The card already in the plan only needs its details opened.

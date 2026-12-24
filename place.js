@@ -173,7 +173,7 @@ function wirePlace(d, j) {
 }
 const satHTML = () => `<div class="maptype" role="group" aria-label="Map type"><button aria-pressed="${!X.sat}" data-sat="">Simplified</button><button aria-pressed="${X.sat}" data-sat="1">Satellite</button></div>`;
 function wireSat() {
-  $$('[data-sat]').forEach(b => b.onclick = () => { X.sat = !!b.dataset.sat; $('.map').classList.toggle('sat', X.sat); $$('[data-sat]').forEach(x => x.setAttribute('aria-pressed', !!x.dataset.sat === X.sat)); });
+  $$('[data-sat]').forEach(b => b.onclick = () => { X.sat = !!b.dataset.sat; if (X.sat && firstTime('satellite')) mapSkeleton(800, 'Loading satellite view'); $('.map').classList.toggle('sat', X.sat); $$('[data-sat]').forEach(x => x.setAttribute('aria-pressed', !!x.dataset.sat === X.sat)); });
 }
 
 // A dashed route that draws itself and ends in a cross. Each use needs its own id.
@@ -186,7 +186,7 @@ function paintOpts(r) {
         <p>Oops! Could not find cab options. Look for <button class="link" data-kind="bus">bus instead</button>?</p></div>`
       : X.kind ? services(X.kind, r).map(s => { const on = has && has.kind === s.kind && has.i === s.i, open = X.more === s.i;
         return `<div class="svc ${on ? 'on' : ''} ${open ? 'open' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}" aria-expanded="${open}"><b>${s.name} ${stars(s.rate)}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${on || open || isDown(r, s) ? '' : `<button class="call put" data-quick="${s.i}" aria-label="Add ${s.name} to your itinerary">${PLUS}<span>Add</span></button>`}${open ? moreHTML(r, s) : ''}${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
-  $$('[data-kind]', box).forEach(b => b.onclick = () => { X.kind = b.dataset.kind; X.more = null; paintOpts(r); focusOn(`.kind[data-kind=${X.kind}]`); if (X.kind) reveal($('.found')); });
+  $$('[data-kind]', box).forEach(b => b.onclick = () => { X.kind = b.dataset.kind; X.more = null; paintOpts(r); findServices(r); focusOn(`.kind[data-kind=${X.kind}]`); if (X.kind) reveal($('.found')); });
   $$('[data-go]', box).forEach(b => b.onclick = () => { toggleMore(+b.dataset.go); paintOpts(r); showMore(+b.dataset.go); });
   $$('[data-quick]', box).forEach(b => b.onclick = () => { const s = services(X.kind, r).find(x => x.i === +b.dataset.quick); s.name === FULL ? soldOut(r, s) : putService(r, s); });
   wireCalls(box);

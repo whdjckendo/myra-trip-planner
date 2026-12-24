@@ -37,12 +37,14 @@ function openPhone() {
     $$('[data-step]').forEach(b => b.onclick = () => waStep(+b.dataset.step));
   }
   d.showModal(); waStep(0);
+  // The first time, the itinerary arrives after a moment of typing.
+  if (firstTime('whatsapp')) { const l = W.log; W.log = []; W.typing = true; waPaint(); waWait = setTimeout(() => { W.typing = false; W.log = l; waPaint(true); $('.wa-chat').scrollTop = 0; }, 1100); }
 }
 function waStep(n) {
   clearTimeout(waWait);
   const D = waDays();
   if (n < 2) {
-    if (!W || W.trip || n === 0) W = { trip: false, at: '9:41', log: [{ kind: 'trip' }, { kind: 'pdf' }] };
+    if (!W || W.trip || W.typing || n === 0) W = { trip: false, at: '9:41', log: [{ kind: 'trip' }, { kind: 'pdf' }] };
     W.fwd = null; W.sheet = n === 1 ? { d: 0, open: -1 } : null;
   } else {
     const j = Math.min(1, D[0].stops.length - 1), at = mins(D[0].stops[j][1]) - 60;
@@ -82,7 +84,7 @@ function waSay(me, reply, then) {
 const WA_DO = {
   sheet: () => { W.sheet = { d: 0, open: -1 }; waPaint(); $('.wa-sheet h3').focus(); },
   remind: () => waSay('Remind me before each stop', () => ({ kind: 'text', html: 'Done. I’ll message you one hour before each stop.', acts: [['sample', 'bell', 'See a reminder']] })),
-  pdf: b => openPdf(waStops(b.dataset.m)),
+  pdf: b => b.matches('.wa-file') ? openPdf(waStops(b.dataset.m)) : busy(b, 'Opening…', openPdf(waStops(b.dataset.m))),
   forward: b => { W.fwd = { m: b.dataset.m }; waPaint(); $('.wa-fwd h3').focus(); },
   sample: () => waStep(2),
   go: () => open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(waWhere(W.stops[W.j].label)), '_blank', 'noopener'),
@@ -142,6 +144,7 @@ function waPaint(fresh) {
   if (had && W.sheet) $('.wa-sheet').classList.add('still');
   const chat = $('.wa-chat'); if (W.fwd) chat.scrollTop = was; if (fresh) { chat.scrollTop = chat.scrollHeight; chat.lastElementChild.classList.add('new'); }
   if (W.sheet) $('.wa-stops').scrollTop = old;
+  if (W.sheet && !W.fwd && firstTime(`sheet ${W.sheet.d}`)) { $('.wa-map').classList.add('sk-map'); setTimeout(() => $$('.sk-map').forEach(m => m.classList.remove('sk-map')), 800); skeleton($('.wa-stops'), 800, 'Loading your day'); }
   const now = W.trip ? 2 : W.sheet ? 1 : 0;
   $$('[data-step]').forEach((b, i) => i === now ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   $$('#phone [data-act]').forEach(b => b.onclick = () => { if (W.typing) return; W.sheet = b.dataset.act === 'sheet' ? W.sheet : null; WA_DO[b.dataset.act](b); });
