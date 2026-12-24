@@ -297,9 +297,10 @@ dlg.addEventListener('close', () => {
 });
 
 const PHOTO_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.5"/></svg>';
-const promptBox = (ph, send) => `<form class="prompt"><div class="ta"><div class="ghost" aria-hidden="true"></div><textarea rows="1" aria-label="Message Myra" placeholder="${ph}"></textarea></div>
-  <div class="attach"></div><div class="prompt-foot"><button type="button" class="photo-btn">${PHOTO_ICON}Add a photo or saved post</button><button type="button" class="link sample">Use the sample cafe post</button>
-  <input type="file" accept="image/*" hidden><button class="btn">${send}</button></div></form>`;
+const promptBox = (ph, send) => `<form class="prompt"><div class="prompt-box"><div class="ta"><div class="ghost" aria-hidden="true"></div><textarea rows="1" aria-label="Message Myra" placeholder="${ph}"></textarea></div>
+  <div class="attach"></div><button class="btn">${send}</button></div>
+  <div class="prompt-more"><button type="button" class="photo-btn">${PHOTO_ICON}Add a photo or saved post</button><button type="button" class="link sample">Use the sample cafe post</button>
+  <input type="file" accept="image/*" hidden></div></form>`;
 const attachedHTML = () => S.photo ? `<div class="attached"><img src="${S.photo.src}" alt="${S.photo.sample ? 'Food on a cafe table above the river' : 'Your photo'}"><div><b>${S.photo.sample ? 'Saved post' : 'Your photo'}</b><span>1 photo added</span></div></div>` : '';
 
 function wirePrompt(onSend, ghost, focus) {

@@ -68,7 +68,7 @@ async function drawPdf({ D, dates, cost, changed }) {
       const r = top + j * 54, mid = r + 24;
       c.lineWidth = 1.8; c.strokeStyle = ink; c.beginPath(); c.arc(51, mid, 10, 0, 7); c.stroke();
       c.font = '700 11px Lato, Arial, sans-serif'; text(String(j + 1), 51 - c.measureText(String(j + 1)).width / 2, mid + 4, 11, 700, '#000');
-      c.fillStyle = '#cce8ff'; round(70, r + 4, 50, 40, 5); c.fill(); picture(pics[s.src], 70, r + 4, 50, 40, 5, s.photo, 4);
+      picture(pics[s.src], 70, r + 4, 50, 40, 5, s.photo, 4);
       c.font = '700 13px Lato, Arial, sans-serif'; const lines = wrap(s.label, 176); let ty = mid - (lines.length * 15 - 7) / 2 + 3;
       lines.forEach(l => { text(l, 130, ty, 13, 700, '#000'); ty += 15; });
       let lx = 130; if (s.note) lx += text(s.note, lx, ty, 11, 400, '#4a4a4a') + 10;
