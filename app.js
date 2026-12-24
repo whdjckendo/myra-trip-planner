@@ -977,7 +977,7 @@ function review() {
       <footer>${P.say ? `<p class="says" role="status">${P.say}${P.undo ? ' <button class="link" id="undo">Undo</button>' : ''}</p>` : ''}
         <p class="rv-sum">To book now <b>${rs(book)}</b><span class="${over > 0 ? 'bad' : ''}">${rs(t)} with food and local travel${over > 0 ? `, ${rs(over)} over your limit` : ''}</span></p>
         <button class="link" data-panel="plans" aria-expanded="${!!V.plans}">${V.plans ? 'Hide plans' : 'Compare different plans'}</button><button class="btn" id="book">Go ahead to booking</button></footer></section>
-    <aside class="rv-dress"><h2>Want to dress for Rishikesh?</h2><p>Shop on Myntra for exclusive discounts for customers booking their trip with us.</p>
+    <aside class="rv-dress"><img class="rv-brand" src="assets/myntra.png" alt="Myntra" width="74" height="24"><h2>Want to dress for Rishikesh?</h2><p>Shop on Myntra for exclusive discounts for customers booking their trip with us.</p>
       <div>${DRESS.map(d => `<button class="rv-card" data-inert>${art(d[0], 'top')}<b>${d[1]}</b><span>${d[2]}</span></button>`).join('')}</div></aside></div>`);
   $('.rv-list').scrollTop = at[0]; stage.scrollTop = at[1];
   $$('[data-panel]').forEach(b => b.onclick = () => {
