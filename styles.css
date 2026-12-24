@@ -1,4 +1,4 @@
-:root{--page:#f2f2f2;--surface:#fff;--selected:#eaf5ff;--action:#065af3;--action-dark:#0449c8;--hero:#16477f;--text:#000;--text2:#4a4a4a;--text3:#6b6b6b;--line:#d8d8d8;--input:#9b9b9b;--fri:#065af3;--sat:#077a7a;--sun:#7a3ea8;--error:#c4161c;--on:#fff;--hover:#f8fbff;--range:#d6eaff;--soft:#e7e7e7;--input2:#757575;--glass:rgb(255 255 255/.5)}
+:root{--cta:linear-gradient(93deg,#53b2fe,#065af3);--cta-dark:linear-gradient(93deg,#2f9bf0,#0449c8);--cta-on:#fff;--page:#f2f2f2;--surface:#fff;--selected:#eaf5ff;--action:#065af3;--action-dark:#0449c8;--hero:#16477f;--text:#000;--text2:#4a4a4a;--text3:#6b6b6b;--line:#d8d8d8;--input:#9b9b9b;--fri:#065af3;--sat:#077a7a;--sun:#7a3ea8;--error:#c4161c;--on:#fff;--hover:#f8fbff;--range:#d6eaff;--soft:#e7e7e7;--input2:#757575;--glass:rgb(255 255 255/.5)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font:400 14px/1.35 Lato,Arial,sans-serif;color:var(--text);background:var(--page);min-height:100vh;display:flex;flex-direction:column}
@@ -52,8 +52,9 @@ button.field,.to>button{padding:17px 20px 16px;display:grid;gap:6px;align-conten
 .fare{border:1px solid var(--input2);border-radius:8px;height:48px;padding:0 12px 0 16px;display:flex;align-items:center;gap:8px;color:var(--text2);white-space:nowrap}
 .fare select{border:0;background:none;font-weight:900;height:44px}
 .fare-note{color:var(--text2);flex:1}
-.btn{background:var(--action);color:var(--on);font-weight:700;font-size:16px;min-height:48px;padding:0 30px;border-radius:99px;text-align:center;white-space:nowrap}
-.btn:hover{background:var(--action-dark)}.btn:disabled{background:var(--soft);color:var(--text3);cursor:not-allowed}
+.custom{--cta:var(--action);--cta-dark:var(--action-dark);--cta-on:var(--on)}
+.btn{background:var(--cta);color:var(--cta-on);font-weight:700;font-size:16px;min-height:48px;padding:0 30px;border-radius:99px;text-align:center;white-space:nowrap}
+.btn:hover{background:var(--cta-dark)}.btn:disabled{background:var(--soft);color:var(--text3);cursor:not-allowed}
 .link{color:var(--action);font-weight:700;min-height:32px}.link:hover{text-decoration:underline}
 .offers{padding-block:56px 48px}
 .offers-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
@@ -361,7 +362,7 @@ button.rv-card:hover{border-color:var(--action);background:var(--hover)}button.r
 .spots{flex:1 0 auto;display:flex;flex-direction:column}.spot-row{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-height:420px}
 .spot{flex-direction:column;overflow:visible}.spot>.art{width:100%;flex:1 1 84px;min-height:84px;height:0;border-radius:9px 9px 0 0;padding:10px}.spot>.photo{object-fit:cover;padding:0}
 .spot-in{padding:12px 14px 10px;color:var(--text2)}.spot h3{margin:0;font-size:16px;line-height:20px;color:var(--text);font-weight:900}.spot .rate{margin:0}.spot ul{list-style:none;margin:8px 0;padding:8px 0 0;border-top:1px solid var(--line)}.spot .price b{font-size:20px;line-height:26px}
-.spot-acts{display:flex;gap:4px;padding:0 14px 14px}.spot .spot-acts .call{border:0;border-radius:99px;min-width:0;padding:0 12px 0 4px}.spot .svc-go{flex:0 1 auto;min-height:44px;padding:0 18px;border-radius:99px;font-size:14px}.spot .svc-go:hover{background:var(--action-dark)}
+.spot-acts{display:flex;gap:4px;padding:0 14px 14px}.spot .spot-acts .call{border:0;border-radius:99px;min-width:0;padding:0 12px 0 4px}.spot .svc-go{flex:0 1 auto;min-height:44px;padding:0 18px;border-radius:99px;font-size:14px}.spot .svc-go:hover{background:var(--cta-dark)}
 .table{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}.tb-f{display:flex;align-items:center;gap:10px}.tb-f>span{font-weight:700;color:var(--text)}
 .tb-times,.tb-n{display:flex;border:1px solid var(--input);border-radius:8px;overflow:hidden}.tb-times button,.tb-n button{min-height:42px;padding:0 12px;white-space:nowrap}.tb-times button+button{border-left:1px solid var(--line)}.tb-times [aria-pressed=true]{background:var(--selected);color:var(--action);font-weight:700}.tb-times button:hover,.tb-n button:not(:disabled):hover{background:var(--selected)}
 .tb-times :focus-visible,.tb-n :focus-visible{outline-offset:-3px}.tb-n button{width:42px;padding:0;font-size:20px;color:var(--action)}.tb-n button:disabled{color:var(--input);cursor:not-allowed}.tb-n output{min-width:26px;display:grid;place-items:center;font-weight:700;color:var(--text)}
