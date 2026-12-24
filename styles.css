@@ -616,3 +616,20 @@ dialog{color:var(--text)}
 .row-p{display:flex;align-items:center;gap:6px;flex:none}.row-tick{width:18px;height:18px;border-radius:50%;background:var(--action);color:var(--on);display:grid;place-items:center}.row-tick svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:3.6}.row-tick.new{animation:pop .55s .15s cubic-bezier(.34,1.7,.5,1) both}
 @media(prefers-reduced-motion:reduce){.row-tick.new,.cheer .added{animation:none}}
 .item .link[data-item=transport][data-open=rides]{white-space:nowrap;max-width:none}.item>.swap:has(.added){padding-top:16px}
+
+/* The message shown in the middle of the pop-up after adding something */
+#addedMsg{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:min(400px,calc(100% - 48px));z-index:6;display:flex;align-items:center;gap:14px;padding:18px 22px 18px 18px;border-radius:14px;background:var(--surface);color:var(--text2);border:1px solid var(--line);box-shadow:0 12px 40px rgb(0 0 0/.28);pointer-events:none;visibility:hidden;opacity:0;translate:0 10px;transition:opacity .2s,translate .2s,visibility 0s .2s}
+#addedMsg.on{visibility:visible;opacity:1;translate:0 0;transition:opacity .2s,translate .35s cubic-bezier(.34,1.56,.64,1)}
+#addedMsg .added{position:static;flex:none}#addedMsg p{font-size:14px;line-height:19px}#addedMsg b{display:block;color:var(--text);font-size:16px;line-height:21px}#addedMsg.cheer{animation-name:glowMsg}
+@keyframes glowMsg{0%{box-shadow:0 12px 40px rgb(0 0 0/.28),0 0 0 0 rgb(6 90 243/.5)}40%{transform:scale(1.025)}100%{box-shadow:0 12px 40px rgb(0 0 0/.28),0 0 0 16px rgb(6 90 243/0)}}
+@media(prefers-reduced-motion:reduce){#addedMsg,#addedMsg.on{transition:none;translate:none}#addedMsg.cheer{animation:none}}
+
+/* The plus under a day's last stop, in line with the numbers */
+.stop-plus{justify-self:start;display:grid;place-items:center;width:34px;height:32px;margin-left:-6px;border-radius:8px}.stop-plus i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--action);color:var(--action);transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .15s,color .15s}.stop-plus svg{stroke:currentColor;stroke-width:3}
+.stop-plus:hover i,.stop-plus[aria-expanded=true] i{background:var(--action);color:var(--on)}.stop-plus:hover i{transform:scale(1.12)}.stop-plus[aria-expanded=true] i{transform:rotate(45deg)}.shut .stop-plus{display:none}
+.dv-side .stop-plus{width:38px;height:44px}.dv-side .stop-plus i{width:26px;height:26px}
+.fil-card:disabled{color:var(--text3);cursor:default;border-color:var(--line)}.fil-card:disabled .art{opacity:.4}.fil-card span{color:var(--text2)}.fil-card:disabled span{color:inherit}
+@media(prefers-reduced-motion:reduce){.stop-plus i{transition:none}}
+
+/* Call and Add at the right end of a service row */
+.svc .call:has(+.put){border-radius:0;min-width:0;padding:0 12px}.svc .put{min-width:0;padding:0 14px 0 12px}.put svg{stroke:currentColor;stroke-width:3}

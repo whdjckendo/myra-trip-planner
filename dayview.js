@@ -36,6 +36,7 @@ let decks = []; // one per place, as { at, cards, n }
 function openDay(k, from, j = -1, kind = null) {
   const D = dayPlan(snap()), i = D.findIndex(d => d.k === k), d = D[i];
   if (!d || j >= d.stops.length) return render();
+  if (P.plus !== k) P.plus = null;
   const stay = $('.dv') && X.day === k, front = stay ? decks.map(x => [x.id, x.n]) : [], was = stay && X.j === j && $('.pl-main, .side'), scroll = was ? was.scrollTop : 0;
   if (X.j !== j || X.day !== k) down.clear();
   if (X.j !== j || X.day !== k || view !== 'place') X.pay = false;
@@ -108,7 +109,8 @@ function slide(from) {
 function fitDay() {
   const m = $('.dv-map'), boxes = $$('.deck'), W = m.clientWidth, H = m.clientHeight; if (!W || !H) return;
   let best;
-  for (const tight of [false, true]) { m.classList.toggle('tight', tight); best = placeDecks(boxes, W, H); if (best.cost < 1000) break; }
+  // A crowded day gets smaller cards first, then places further from their stops.
+  for (const [tight, far] of [[false], [true], [true, true]]) { m.classList.toggle('tight', tight); const got = placeDecks(boxes, W, H, far); if (!far || got.cost < best.cost) best = got; if (best.cost < 1000) break; }
   const { s, ox, oy, spots, pins } = best;
   $('.dv-map .canvas').style.transform = `translate(${ox}px,${oy}px) scale(${s})`;
   m.style.setProperty('--inv', 1 / s);
@@ -116,7 +118,7 @@ function fitDay() {
   $('.dv-lines').innerHTML = spots.map((p, i) => { const [x, y] = pins[i], near = (v, a, z) => Math.max(a, Math.min(z, v)); const a = near(x, p.x + 12, p.x + p.w - 12), b = near(y, p.y + 8, p.y + p.h - 8), k = 13 / (Math.hypot(a - x, b - y) || 1); return `<path d="M${x + (a - x) * k} ${y + (b - y) * k}L${a} ${b}"/>`; }).join('');
   $('.dv-lines').style.color = `var(--${X.day})`;
 }
-function placeDecks(boxes, W, H) {
+function placeDecks(boxes, W, H, far) {
   const size = boxes.map(b => { const c = b.firstElementChild; return [c.offsetWidth, c.offsetHeight]; }), w = size[0][0], h = Math.max(...size.map(z => z[1]));
   const day = dayPlan(snap()).find(d => d.k === X.day), all = day.stops.map(s => s[2]), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), dx = Math.max(...xs) - x0, dy = Math.max(...ys) - y0, room = H - h - 76;
@@ -132,10 +134,10 @@ function placeDecks(boxes, W, H) {
       out.push({ ...r, cost: cost + Math.abs(mx) + bad });
     };
     for (const mx of [0, .15, -.15, .3, -.3, .45, -.45, .62, -.62, .85, -.85, 1.1, -1.1]) {
-      for (const down of [0, 24, 48, 80, 120]) add(mx * cw, py + 20 + down, down * 1.2);
-      for (const up of [0, 24, 56]) add(mx * cw, py - 20 - ch - PEEK - up, 70 + up * 1.2);
+      for (const down of far ? [0, 40, 80, 120, 170, 230, 300] : [0, 24, 48, 80, 120]) add(mx * cw, py + 20 + down, down * 1.2);
+      for (const up of far ? [0, 40, 90, 150, 220] : [0, 24, 56]) add(mx * cw, py - 20 - ch - PEEK - up, 70 + up * 1.2);
     }
-    for (const side of [1, -1]) for (const y of [.2, .5, .8]) add(side * (cw / 2 + 26 + (side < 0 ? PEEK : 0)), py - ch * y, 10);
+    for (const side of [1, -1]) for (const y of [.2, .5, .8]) for (const gap of far ? [0, 40, 90, 150] : [0]) add(side * (cw / 2 + 26 + gap + (side < 0 ? PEEK : 0)), py - ch * y, 10 + gap);
     return out.sort((a, b) => a.cost - b.cost);
   });
   let cost = Infinity, spots = null, steps = 0;

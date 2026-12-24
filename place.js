@@ -131,6 +131,7 @@ function dropStop(d, j) {
   if (id === 'lunch') delete P.adds.table;
   forgetPlaces(); view = 'day'; X.j = -1; X.kind = X.more = null;
   if (b.k === 'activity') choose({ activity: 'none' }, `I took ${lower(b.name)} out. That morning is free.`);
+  else if (d.keys[j].includes('+')) { dropMore(d.k, id); P.undo = null; P.say = `${name} is off ${at}.`; redraw(); }
   else {
     P.adds.off = { ...P.adds.off, [d.keys[j]]: true }; P.undo = null;
     P.say = `${name} is off ${at}.${b.k ? ` Your ${b.k === 'stay' ? 'stay' : 'travel'} is still in the plan at ${rs(cost(b.k, P.c[b.k]))}.` : ''}`; redraw();
@@ -184,9 +185,10 @@ function paintOpts(r) {
     <div class="found" aria-live="polite">${X.kind === 'cab' ? `<div class="oops">${deadEnd('drawn')}
         <p>Oops! Could not find cab options. Look for <button class="link" data-kind="bus">bus instead</button>?</p></div>`
       : X.kind ? services(X.kind, r).map(s => { const on = has && has.kind === s.kind && has.i === s.i, open = X.more === s.i;
-        return `<div class="svc ${on ? 'on' : ''} ${open ? 'open' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}" aria-expanded="${open}"><b>${s.name} ${stars(s.rate)}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${open ? moreHTML(r, s) : ''}${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
+        return `<div class="svc ${on ? 'on' : ''} ${open ? 'open' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}" aria-expanded="${open}"><b>${s.name} ${stars(s.rate)}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${on || open || isDown(r, s) ? '' : `<button class="call put" data-quick="${s.i}" aria-label="Add ${s.name} to your itinerary">${PLUS}<span>Add</span></button>`}${open ? moreHTML(r, s) : ''}${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
   $$('[data-kind]', box).forEach(b => b.onclick = () => { X.kind = b.dataset.kind; X.more = null; paintOpts(r); focusOn(`.kind[data-kind=${X.kind}]`); if (X.kind) reveal($('.found')); });
   $$('[data-go]', box).forEach(b => b.onclick = () => { toggleMore(+b.dataset.go); paintOpts(r); showMore(+b.dataset.go); });
+  $$('[data-quick]', box).forEach(b => b.onclick = () => { const s = services(X.kind, r).find(x => x.i === +b.dataset.quick); s.name === FULL ? soldOut(r, s) : putService(r, s); });
   wireCalls(box);
   if (X.more !== null && $('.more', box)) wireMore($('.more', box), r, services(X.kind, r).find(s => s.i === X.more));
   const off = $('[data-remove]', box);
@@ -221,20 +223,35 @@ function moreHTML(r, s) {
       : s.kind === 'eat' ? `<p>You pay at the table. This replaces lunch at ${eatAt().name}.</p>${fields(r)}<button class="btn" data-book>Book a table</button>`
       : payHTML({ price: s.p, per: s.per, note, seat: rideSeat(r, s), on, booked: on && svcBooked(r, s) })}</div></div>`;
 }
+// Shows inside the service's own card that it has run out.
+function soldOut(r, s) { down.add(`${r.key} ${s.name}`); X.more = s.i; samePlace(); const p = $('.more .oops p'); p.focus({ preventScroll: true }); reveal(p.parentNode); }
+function putService(r, s) {
+  P.adds[r.key] = { kind: s.kind, i: s.i }; X.more = null; samePlace(); focusOn(`.svc[data-i="${s.i}"] .svc-go`);
+  const card = $(`.svc[data-i="${s.i}"]`); card.scrollIntoView({ block: 'nearest' }); setTimeout(() => cheer(card), 260); sayAdded(s.name);
+}
 function wireMore(box, r, s) {
   const has = P.adds[r.key], on = has && has.kind === s.kind && has.i === s.i, add = $('[data-add]', box), book = $('[data-book]', box);
   if (book) { const t = wireTable(box); book.onclick = () => { P.adds.lunch = { kind: 'eat', i: s.i }; bookTable(t); }; }
   if (!add) return;
-  const fail = () => { down.add(`${r.key} ${s.name}`); samePlace(); const p = $('.more .oops p'); p.focus({ preventScroll: true }); return reveal(p.parentNode); };
+  const fail = () => soldOut(r, s);
   wirePay(box, r, s, fail);
   add.onclick = () => {
     if (on) { removeRide(r.key); X.more = null; samePlace(); focusOn(`.svc[data-i="${s.i}"] .svc-go`); return toast('Removed from your itinerary.'); }
     if (s.name === FULL) return fail();
-    P.adds[r.key] = { kind: s.kind, i: s.i }; X.more = null; samePlace(); focusOn(`.svc[data-i="${s.i}"] .svc-go`);
-    const card = $(`.svc[data-i="${s.i}"]`); card.scrollIntoView({ block: 'nearest' }); setTimeout(() => cheer(card), 260); toast(`${s.name} is in your itinerary.`);
+    putService(r, s);
   };
 }
 
+// The message for anything added to the itinerary. It sits inside Myra's pop-up, never takes focus, and goes after 3 seconds.
+const addedBox = document.createElement('div');
+addedBox.id = 'addedMsg'; addedBox.setAttribute('role', 'status'); dlg.append(addedBox);
+let addedTimer;
+function sayAdded(name, more = 'It’s in your itinerary.', party = false) {
+  $('#toast').classList.remove('on'); clearTimeout(addedTimer); addedBox.classList.remove('on', 'cheer'); void addedBox.offsetWidth;
+  addedBox.innerHTML = `<span class="added">${TICK}Added</span><p><b>${name}</b>${more}</p>`;
+  addedBox.classList.add('on'); if (party) cheer(addedBox);
+  addedTimer = setTimeout(() => addedBox.classList.remove('on', 'cheer'), 3000);
+}
 // The card lights up while small ribbons and sparkles pop out of it.
 function cheer(card) {
   if (!card.isConnected) return;

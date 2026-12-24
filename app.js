@@ -168,7 +168,7 @@ const otherPlace = t => { const m = t.replace(/\bfrom\s+(new\s+)?\w+/gi, '').mat
 let timers = [];
 function show(html) {
   timers.forEach(clearTimeout); timers = []; closeCal();
-  if (!['plan', 'day'].includes(view)) P.filters = false;
+  if (!['plan', 'day'].includes(view)) { P.filters = false; P.plus = null; }
   // Keeps Myra's breathing in step when the content is redrawn.
   stage.style.setProperty('--breath', -(performance.now() % 3600) + 'ms');
   stage.innerHTML = html; stage.scrollTop = 0;
@@ -186,6 +186,7 @@ function remember() {
 }
 function goBack() {
   if (P.filters) return showFilters(false);
+  if (P.plus) return closePlus();
   const to = trail.pop();
   if (!to) return dlg.close();
   here = null;
@@ -602,7 +603,7 @@ const fits = c => limit() === null || total(c) <= limit();
 const LOWEST = { transport: 'bus', stay: 'hostel', activity: 'none', food: 'low' };
 
 function firstPlan() {
-  P.open = focusItem && DATA[focusItem] && (focusItem !== 'stay' || nights()) ? focusItem : null; P.undo = null; P.say = ''; P.adds = {};
+  P.open = focusItem && DATA[focusItem] && (focusItem !== 'stay' || nights()) ? focusItem : null; P.undo = null; P.say = ''; P.adds = {}; P.plus = null;
   const p = plans(), first = { cottage: 'priv', hostel: 'cheap' }[A.stay] || 'best';
   const k = [first, 'best', 'cheap'].find(x => fits(p[x].c));
   if (k) { P.c = { ...p[k].c }; if (k !== first) P.say = `Your first choice of stay went over ${rs(limit())}, so I picked one that fits.`; }
@@ -641,6 +642,7 @@ function render() {
 }
 function sideHTML() {
   if (P.filters) return filtersHTML();
+  if (P.plus) return addPlaces();
   const t = total(P.c), n = days();
   const kind = n === 1 ? 'there and back in a day' : { guest: womenSafe() ? 'with a women-safe stay and a hill view' : 'with a guesthouse and a hill view', hostel: `with ${dorm()} to keep costs down`, cottage: 'with a private cottage and a hill view' }[P.c.stay];
   const name = n === 1 ? 'day trip' : n === 3 && dayName(startDay(3)) === 'Friday' ? 'weekend' : n === 4 && startDay(4) === USUAL[4] ? 'Christmas trip' : `${n} days`;
@@ -681,6 +683,7 @@ function wireSide() {
   wireDays();
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = ''; redraw(); };
   if (P.filters) return wireFilters();
+  if (P.plus) return wirePlaces();
   $('#filters').onclick = () => showFilters(true);
   $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
   $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-item=${b.dataset.item}]`); });
@@ -690,7 +693,7 @@ function wireSide() {
     e.preventDefault(); const k = pickKind(), n = k === 'food' ? pick(k).d : bookingName(k);
     P.adds.kept = { ...P.adds.kept, [k]: pickSig(k) }; const y = stage.scrollTop, g = $('.cmp') ? $('.cmp').scrollTop : 0;
     render(); stage.scrollTop = y; if ($('.cmp')) $('.cmp').scrollTop = g;
-    focusOn(roomy.matches ? '.cmp input:checked' : '.swap input:checked'); cheer(pickCard()); const row = $(`[data-item=${k}]`).closest('.item').querySelector('.row-tick'); if (row) row.classList.add('new'); toast(`${n}: in your itinerary.`);
+    focusOn(roomy.matches ? '.cmp input:checked' : '.swap input:checked'); cheer(pickCard()); const row = $(`[data-item=${k}]`).closest('.item').querySelector('.row-tick'); if (row) row.classList.add('new'); sayAdded(n);
   };
   $$('input[name=ride]').forEach(i => i.onchange = () => { P.adds.fare = { ...P.adds.fare, [P.c.transport]: +i.value }; P.say = ''; P.undo = null; render(); focusOn(`input[name=ride][value="${i.value}"]`); });
   wireStays(); $$('.swap input:not([name=ride]),.cmp input:not([name=place],[name=ride])').forEach(i => i.onchange = () => { const { name, value } = i; choose({ [name]: value }); focusOn(`:is(.swap,.cmp) input[value=${value}]`); });
@@ -708,7 +711,7 @@ function setSafe(on) {
   P.say = stayAt().name === was ? 'Showing women-safe stays only.' : `Showing women-safe stays only, so I moved you to ${stayAt().name}.`;
 }
 function showFilters(on) {
-  P.filters = on; P.open = null; redraw(); $('.side').scrollTop = 0;
+  P.filters = on; P.plus = null; P.open = null; redraw(); $('.side').scrollTop = 0;
   focusOn(on ? '.fil h1' : '#filters'); if (!roomy.matches) reveal($('.side h1'));
 }
 // Stay and transport show what is in the plan now. The rest show what the traveller has said.
@@ -814,7 +817,7 @@ function dayPlan(cafe) {
     const end = list[list.length - 1]; end.stops.pop();
     end.route = end.route.slice(0, n < 3 ? end.route.lastIndexOf('L400 450') + 8 : end.route.lastIndexOf('800 500') + 7);
   }
-  return list.map(withoutOff).map((d, i) => ({ ...d, name: dayName(addDays(startDay(n), i)), date: shortDate(addDays(startDay(n), i)) }));
+  return withMore(list.map(withoutOff)).map((d, i) => ({ ...d, name: dayName(addDays(startDay(n), i)), date: shortDate(addDays(startDay(n), i)) }));
 }
 function mapHTML(cafe) {
   const D = dayPlan(cafe), has = s => D.some(d => d.stops.some(x => x[0].includes(s)));
@@ -843,8 +846,9 @@ function canvasHTML(D, tags) {
 const NEXT = '<svg class="to" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1.500L20 6l-5 4.500"/></svg>';
 const dayHTML = (d, i, open) => { const rode = added(P.c).filter(r => r.day.k === d.k), all = view === 'plan', shut = all && !X.open.includes(d.k);
   return `<div class="day ${all ? 'tint' : ''} ${shut ? 'shut' : ''}" data-day="${d.k}" style="--c:var(--${d.k})"><button class="day-h"><span class="scene">${d.stops.map(s => /Lunch/.test(s[0]) && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(stopArt(s[0]))).join(all && d.stops.length < 4 ? NEXT : '')}</span><span><b>Day ${i + 1}: ${view === 'plan' && days() > 3 ? d.name.slice(0, 3) : d.name}</b><span class="date">${d.date}</span></span></button>${all ? `<button class="day-tog" aria-expanded="${!shut}" aria-label="Stops on day ${i + 1}">${CHEV}</button>` : ''}${d.stops.map((s, j) => { const r = rode.find(x => x.j === j);
-    return `<button class="stop" data-stop="${d.k} ${j}" ${open === j ? 'aria-current="true"' : ''}><i class="pin">${j + 1}</i><span class="t">${stopLink(s[0])}</span><time>${s[1]}</time></button>${[noteOf(s[0]), [isBooked(bookable(d, j)) && 'Booked', HUBS.includes(placeOf(s[0])) && seatNote(tripSeat())].filter(Boolean).join(', ')].filter(Boolean).map(t => `<p class="rode"><span>${t}</span></p>`).join('')}${r ? `<p class="rode"><span>${[r.s.name, svcBooked(r, r.s) && 'booked', lower(seatNote(rideSeat(r, r.s)) || ' ').trim()].filter(Boolean).join(', ')}</span><time>${clock(r.s.dep)}</time></p>` : ''}`; }).join('')}${d.off.map(o => `<p class="was-off"><span>${o.name} removed</span><button class="link" data-back="${o.key}" aria-label="Put back ${o.name}">Put back</button></p>`).join('')}</div>`; };
+    return `<button class="stop" data-stop="${d.k} ${j}" ${open === j ? 'aria-current="true"' : ''}><i class="pin">${j + 1}</i><span class="t">${stopLink(s[0])}</span><time>${s[1]}</time></button>${[noteOf(s[0]), [isBooked(bookable(d, j)) && 'Booked', HUBS.includes(placeOf(s[0])) && seatNote(tripSeat())].filter(Boolean).join(', ')].filter(Boolean).map(t => `<p class="rode"><span>${t}</span></p>`).join('')}${r ? `<p class="rode"><span>${[r.s.name, svcBooked(r, r.s) && 'booked', lower(seatNote(rideSeat(r, r.s)) || ' ').trim()].filter(Boolean).join(', ')}</span><time>${clock(r.s.dep)}</time></p>` : ''}`; }).join('')}${plusHTML(d, i)}${d.off.map(o => `<p class="was-off"><span>${o.name} removed</span><button class="link" data-back="${o.key}" aria-label="Put back ${o.name}">Put back</button></p>`).join('')}</div>`; };
 function wireDays() {
+  wirePlus();
   $$('[data-back]').forEach(b => b.onclick = () => putBack(b.dataset.back));
   $$('.day-h').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.day; view === 'day' ? $('.dv-all').click() : openDay(k, b.parentNode.getBoundingClientRect()); });
   $$('.day-tog').forEach(b => b.onclick = () => {

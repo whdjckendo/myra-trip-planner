@@ -57,7 +57,7 @@ function wireBook(d, j) {
   const i = bookInfo(d, j), on = (s, f) => { const e = $(s, box); if (e) e.onclick = f; };
   on('[data-seat]', () => openSeats(i.seat));
   // The stop is in the plan already, so this keeps it, with its seat, to pay for later.
-  on('[data-add]', () => { X.pay = false; samePlace(); focusOn('#bookStop'); toast(`${i.b.name} is in your itinerary. Pay when you review the trip.`); });
+  on('[data-add]', () => { X.pay = false; P.adds.kept = { ...P.adds.kept, [i.b.k]: pickSig(i.b.k) }; samePlace(); focusOn('#bookStop'); const got = seatNote(i.seat); sayAdded(i.b.name, `${got ? `${got}. ` : ''}Pay when you review the trip.`, true); });
   on('[data-pay]', () => { setBooked(i.b.key, `${i.b.name} ${i.b.sub}`); X.pay = false; samePlace(); focusOn('#unbook'); const a = $('.pl-acts'); reveal(a); setTimeout(() => cheer(a), 200); toast('Booked. This is a demo, so no payment was taken.'); });
 }
 
