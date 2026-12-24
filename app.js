@@ -564,11 +564,11 @@ const DATA = {
     cab: { n: 'Private cab from Delhi', p: 6200, why: 'Door to door, no changes', d: '5 to 6 hours each way' },
     flight: { n: 'Fly to Dehradun, then cab', p: 7800, why: 'Shortest time in transit', d: '3 hours each way' } } },
   // Stays are priced per night, food and local travel per day.
-  stay: { act: 'Swap', opts: {
+  stay: { act: 'Compare', opts: {
     guest: { n: 'Guesthouse in Tapovan', p: 3200, why: 'near the river', safe: 'rated safe by women', d: 'Hill-view room' },
     hostel: { n: 'Hostel dorm in Tapovan', p: 1250, why: 'shared dorm', safe: 'women-only dorm', group: 'shared dorm for your group', d: 'Shared room, lockers' },
     cottage: { n: 'Private cottage in Tapovan', p: 3750, why: 'own entrance and garden', d: 'Hill view, most private' } } },
-  activity: { act: 'Swap', opts: {
+  activity: { act: 'Compare', opts: {
     raft: { n: 'River rafting from Shivpuri', p: 1500, why: 'Morning, guide included', d: 'About 3 hours' },
     walk: { n: 'Guided riverside walk', p: 600, why: 'Morning, easy pace', d: 'About 2 hours' },
     none: { n: 'Free morning', p: 0, why: 'Nothing booked before lunch', d: 'No cost' } } },
