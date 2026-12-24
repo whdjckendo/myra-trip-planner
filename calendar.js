@@ -31,7 +31,8 @@ function placeCal() {
   let x = r.left, y = r.bottom + gap;
   if (y + h > innerHeight - 8) y = r.top - gap - h;
   if (y < 8) { y = Math.max(8, Math.min(r.top - h / 2, innerHeight - h - 8)); if (r.right + gap + w < innerWidth - 8) x = r.right + gap; }
-  calBox.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px'; calBox.style.top = y + 'px';
+  { const edge = calBtn.closest('.fil') ? calBtn.getBoundingClientRect().right : innerWidth - 8; calBox.style.left = Math.max(8, Math.min(x, edge - w)) + 'px'; } // stays inside the filter panel
+  calBox.style.top = y + 'px';
 }
 calBox.addEventListener('toggle', e => { if (e.newState === 'open') focusCal(); });
 const closeCal = () => { if (calBox.matches(':popover-open')) calBox.hidePopover(); };

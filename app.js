@@ -168,6 +168,7 @@ const otherPlace = t => { const m = t.replace(/\bfrom\s+(new\s+)?\w+/gi, '').mat
 let timers = [];
 function show(html) {
   timers.forEach(clearTimeout); timers = []; closeCal();
+  if (!['plan', 'day'].includes(view)) P.filters = false;
   // Keeps Myra's breathing in step when the content is redrawn.
   stage.style.setProperty('--breath', -(performance.now() % 3600) + 'ms');
   stage.innerHTML = html; stage.scrollTop = 0;
@@ -184,6 +185,7 @@ function remember() {
   here = step;
 }
 function goBack() {
+  if (P.filters) return showFilters(false);
   const to = trail.pop();
   if (!to) return dlg.close();
   here = null;
@@ -404,10 +406,12 @@ const HEARD = {
   stay: () => 'I’ll match your stay to that.', travel: () => 'I’ll choose your transport on that basis.'
 };
 function answer(k, v, from = null) {
+  // A filter can be changed again, so an earlier answer leaves the chat first.
+  if (A[k] !== undefined) { const gone = k === 'who' ? ['who', 'size', 'type'] : [k]; log = log.filter(e => !gone.includes(e.k)); }
   take(k === 'days' ? { days: v, from } : { [k]: v });
   me(labelOf(k, v), k); say(HEARD[k](v), k);
   if (built) adapt([k]);
-  if (['plan', 'day'].includes(view)) { P.say = `${HEARD[k](v)}${P.say ? ' ' + P.say : ''}`; P.undo = null; redraw(); focusOn('.better h2'); } else chat();
+  if (['plan', 'day'].includes(view)) { P.say = `${HEARD[k](v)}${P.say ? ' ' + P.say : ''}`; P.undo = null; redraw(); focusOn(`.fil [data-k=${k}][aria-pressed=true]`); } else chat();
 }
 
 const sliderHTML = () => `<h2 tabindex="-1">${QS.motive.q}</h2><div class="lean" style="--v:${lastLean}">
@@ -569,7 +573,7 @@ const DATA = {
     low: { n: 'Food and local travel', p: 700, why: 'Estimate, paid during the trip', d: 'Simple meals, mostly walking' },
     high: { n: 'Food and local travel', p: 1400, why: 'Estimate, paid during the trip', d: 'Cafes and private cabs' } } }
 };
-const P = { c: {}, adds: {}, open: null, day: null, say: '', undo: null };
+const P = { c: {}, adds: {}, filters: false, open: null, day: null, say: '', undo: null };
 const pick = k => DATA[k].opts[P.c[k]];
 const perWay = t => A.oneWay ? t.replace(' each way', '') : t; // fares in DATA are for both ways
 const cost = (k, v) => k === 'transport' ? DATA[k].opts[v].p / (A.oneWay ? 2 : 1) - savedCabs({ ...P.c, transport: v }) : k === 'activity' && v === 'raft' && rafter() ? rafter().p : k === 'stay' ? stayAt(v).p * nights() : DATA[k].opts[v].p * (k === 'stay' ? nights() : k === 'food' ? days() : 1);
@@ -624,7 +628,7 @@ function adapt(keys) {
 
 function choose(c, say) { P.undo = { ...P.c }; P.c = { ...P.c, ...c }; P.say = say || ''; view === 'review' ? review() : redraw(); }
 // The plan panel sits beside the whole map and beside a single day. Changes made in it keep that map.
-const redraw = () => view === 'day' ? openDay(X.day) : render();
+const redraw = () => { const y = stage.scrollTop; view === 'day' ? openDay(X.day) : render(); stage.scrollTop = y; };
 
 let openCard = null; // the day whose stops are listed under the whole map
 function render() {
@@ -634,35 +638,62 @@ function render() {
   $('.side').scrollTop = scroll; drawArrows(); fitMap(); wireSat(); wireSide();
 }
 function sideHTML() {
-  const t = total(P.c), l = limit(), room = l === null ? 0 : l - t, n = days(), all = plans();
+  if (P.filters) return filtersHTML();
+  const t = total(P.c), n = days();
   const kind = n === 1 ? 'there and back in a day' : { guest: 'with a women-safe stay and a hill view', hostel: `with ${dorm()} to keep costs down`, cottage: 'with a private cottage and a hill view' }[P.c.stay];
   const name = n === 1 ? 'day trip' : n === 3 && dayName(startDay(3)) === 'Friday' ? 'weekend' : n === 4 && startDay(4) === USUAL[4] ? 'Christmas trip' : `${n} days`;
   const party = isGroup() ? ` For ${A.type === 'partner' ? 'you and your partner' : `${A.size || 'a group'}${A.type ? ' ' + (A.size ? 'of you, with ' : 'of ') + A.type : A.size ? ' of you' : ''}`}. Prices are per person.` : '';
-  const q = left(false)[0] || left(true)[0], count = left(false).length + left(true).length;
-  return `<section class="side" aria-label="Your plan"><div><h1>Your ${name} for ${rs(t)}</h1><p class="lead">${snap() ? 'Built around The Arches Cafe, ' : 'Rishikesh, '}${kind}.${party}</p></div>
-    ${q ? `<section class="better" aria-label="Improve this plan"><p class="count">Get a closer match: ${count} ${count === 1 ? 'question' : 'questions'} left</p>${optionsHTML(q)}${!A.who ? '<p>I’ve assumed you’re going solo.</p>' : ''}</section>` : ''}
-    <div><b>Compare plans</b><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></div>
+  return `<section class="side" aria-label="Your plan"><div><h1>Your ${name} for ${rs(t)}</h1><p class="lead">${snap() ? 'Built around The Arches Cafe, ' : 'Rishikesh, '}${kind}.${party}</p><button class="btn quiet fil-btn" id="filters"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Filters</button></div>
     <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span>${rs(cost(k, P.c[k]))}</span></div><div><span>${whyOf(k)}</span><button class="link" data-open="${k}" aria-expanded="${P.open === k}" aria-label="${DATA[k].act}: ${o.n}">${P.open === k ? 'Done' : DATA[k].act}</button></div>
       ${P.open === k && (k === 'stay' || !roomy.matches) ? `<div class="swap" role="radiogroup" aria-label="Options">${Object.entries(DATA[k].opts).map(([v, x]) => `<label><input type="radio" name="${k}" value="${v}" ${P.c[k] === v ? 'checked' : ''}>${art(artOf(k, v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost(k, v))}</b></label>`).join('')}</div>` : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
     <p class="kept"><button class="link" id="toChat">Back to chat</button> Saved in this browser.</p>
-    <div class="sum">${P.say ? `<div class="says" role="status">${P.say}${P.undo ? ' <button class="link" id="undo">Undo</button>' : ''}</div>` : ''}
-      <div class="${room < 0 ? 'over' : ''}"><div class="tot"><span>Total</span><span>${rs(t)}</span></div>${l === null ? '' : `<div class="bar"><i style="width:${Math.min(100, t / l * 100)}%"></i></div>`}
-      <p>${l === null ? 'No upper limit set' : room < 0 ? `${rs(-room)} over your ${rs(l)} limit` : `${rs(room)} left from your ${rs(l)} limit`}</p></div>
+    <div class="sum">${sumHTML()}
       <button class="btn" id="review">Review and book</button>
       <form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form></div></section>`;
 }
+function sumHTML() {
+  const t = total(P.c), l = limit(), room = l === null ? 0 : l - t;
+  return `${P.say ? `<div class="says" role="status">${P.say}${P.undo ? ' <button class="link" id="undo">Undo</button>' : ''}</div>` : ''}
+      <div class="${room < 0 ? 'over' : ''}"><div class="tot"><span>Total</span><span>${rs(t)}</span></div>${l === null ? '' : `<div class="bar"><i style="width:${Math.min(100, t / l * 100)}%"></i></div>`}
+      <p>${l === null ? 'No upper limit set' : room < 0 ? `${rs(-room)} over your ${rs(l)} limit` : `${rs(room)} left from your ${rs(l)} limit`}</p></div>`;
+}
 function wireSide() {
-  const all = plans(); wireOptions();
+  wireDays();
+  if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = ''; redraw(); };
+  if (P.filters) return wireFilters();
+  $('#filters').onclick = () => showFilters(true);
   $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
-  $$('[data-plan]').forEach(b => b.onclick = () => { P.open = null; choose(all[b.dataset.plan].c); focusOn(`[data-plan=${b.dataset.plan}]`); });
   $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-open=${b.dataset.open}]`); });
   if ($('#cmpDone')) $('#cmpDone').onclick = () => { const k = P.open; P.open = null; render(); focusOn(`[data-open=${k}]`); };
   wireStays(); $$('.swap input,.cmp input:not([name=place])').forEach(i => i.onchange = () => { const { name, value } = i; choose({ [name]: value }); focusOn(`:is(.swap,.cmp) input[value=${value}]`); });
-  if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = ''; redraw(); };
   $('#review').onclick = review;
   $('.ask').onsubmit = e => { e.preventDefault(); const v = $('.ask input').value.trim(); if (v) { ask(v); focusOn('.ask input'); } };
-  wireDays();
   $$('[data-drop]').forEach(b => b.onclick = () => { removeRide(b.dataset.drop); redraw(); toast('Removed from your itinerary.'); });
+}
+/* Filters: ready-made plans and every question as cards, in place of the plan panel */
+const FILTERS = { stay: 'Stay', travel: 'Getting there', budget: 'Budget', motive: '', days: 'Trip length', who: 'Travellers', size: 'Group size', type: 'Travelling with' };
+function showFilters(on) {
+  P.filters = on; P.open = null; redraw(); $('.side').scrollTop = 0;
+  focusOn(on ? '.fil h1' : '#filters'); if (!roomy.matches) reveal($('.side h1'));
+}
+// Stay and transport show what is in the plan now. The rest show what the traveller has said.
+const picked = (k, v) => k === 'stay' ? P.c.stay === v : k === 'travel' ? P.c.transport === v
+  : v === 'pick' ? !!A.days && (!!A.from || !QS.days.o.some(o => o[0] === A.days)) : k === 'days' && A.from ? false : JSON.stringify(A[k]) === JSON.stringify(v);
+function filtersHTML() {
+  const all = plans(), n = days();
+  const note = { budget: A.budget ? QS.budget.note() : `I’ve assumed ${rs(DEFAULT_LIMIT)}.`, who: A.who ? '' : 'I’ve assumed you’re going solo.', days: A.days ? dateRange(n) : `I’ve assumed ${dateRange(n)}.` };
+  const card = (k, o, i) => `<button class="fil-card" ${o[0] === 'pick' ? 'id="pickDates" aria-expanded="false"' : `data-k="${k}" data-o="${i}"`} aria-pressed="${picked(k, o[0])}">${QS[k].art ? bags(QS[k].art[i]) : ''}<b>${o[1]}</b></button>`;
+  return `<section class="side fil" aria-label="Filters"><header><h1 tabindex="-1">Filters</h1><button class="link" data-done>Back to plan</button></header>
+    <section><h2>Compare plans</h2><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></section>
+    ${Object.keys(FILTERS).filter(applies).map(k => k === 'motive' ? `<section>${sliderHTML()}</section>` : `<section><h2>${FILTERS[k]}</h2>${note[k] ? `<p>${note[k]}</p>` : ''}
+      ${k === 'days' ? `<div class="trip-type" role="group" aria-label="Trip type"><button aria-pressed="${!A.oneWay}" data-way="">Round trip</button><button aria-pressed="${!!A.oneWay}" data-way="1">One way</button></div>` : ''}
+      <div class="fil-cards ${QS[k].art ? '' : 'plain'}" role="group" aria-label="${FILTERS[k]}">${optsOf(k).map((o, i) => card(k, o, i)).join('')}</div></section>`).join('')}
+    <div class="sum">${sumHTML()}<button class="btn" data-done>Show my plan</button></div></section>`;
+}
+function wireFilters() {
+  const all = plans(); wireOptions();
+  $$('[data-done]').forEach(b => b.onclick = () => showFilters(false));
+  $$('[data-plan]').forEach(b => b.onclick = () => { choose(all[b.dataset.plan].c); focusOn(`[data-plan=${b.dataset.plan}]`); });
 }
 // In wide windows the options for one booking take the map's place, so each gets a full card.
 const roomy = matchMedia('(min-width:1101px)');
