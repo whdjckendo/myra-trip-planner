@@ -1,4 +1,4 @@
-:root{--page:#f2f2f2;--surface:#fff;--selected:#eaf5ff;--action:#065af3;--action-dark:#0449c8;--hero:#16477f;--text:#000;--text2:#4a4a4a;--text3:#6b6b6b;--line:#d8d8d8;--input:#9b9b9b;--fri:#065af3;--sat:#077a7a;--sun:#eb2026;--error:#c4161c;--on:#fff;--hover:#f8fbff;--range:#d6eaff;--soft:#e7e7e7;--input2:#757575;--glass:rgb(255 255 255/.5)}
+:root{--page:#f2f2f2;--surface:#fff;--selected:#eaf5ff;--action:#065af3;--action-dark:#0449c8;--hero:#16477f;--text:#000;--text2:#4a4a4a;--text3:#6b6b6b;--line:#d8d8d8;--input:#9b9b9b;--fri:#065af3;--sat:#077a7a;--sun:#7a3ea8;--error:#c4161c;--on:#fff;--hover:#f8fbff;--range:#d6eaff;--soft:#e7e7e7;--input2:#757575;--glass:rgb(255 255 255/.5)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font:400 14px/1.35 Lato,Arial,sans-serif;color:var(--text);background:var(--page);min-height:100vh;display:flex;flex-direction:column}
@@ -152,7 +152,7 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(min-width:1101px){.side{padding-bottom:0}.sum{position:sticky;bottom:0;background:var(--surface);padding:12px 0 20px;border-top:1px solid var(--line)}.item:last-child{border-bottom:0}}
 
 /* Chat */
-:root{--ex1:#8a4b00;--ex2:#7a3ea8}
+:root{--ex1:#8a4b00;--ex2:#4d7c0f}
 #restart{margin-left:auto;min-height:44px}#restart[hidden]+#fullMyra{margin-left:auto}
 .step .first{margin-top:20px}.chip:disabled{color:var(--text3);border-color:var(--line);cursor:not-allowed}.chip.main{border-color:var(--action);color:var(--action);font-weight:700}
 .ta textarea{min-height:32px}.ghost .tabhint{pointer-events:auto;position:relative;z-index:1}
@@ -469,7 +469,7 @@ button.rv-card:hover{border-color:var(--action);background:var(--hover)}button.r
 .set-pick{grid-auto-flow:column;gap:8px;min-height:36px;color:var(--action);font-weight:700}.set-pick input{width:32px;height:32px;padding:0;border:0;background:none;cursor:pointer}
 
 /* Dark colours. Illustrations keep a light tile, so their dark outlines stay clear. */
-.dark{color-scheme:dark;--page:#0f141a;--surface:#1a212a;--selected:#1c3450;--hover:#212d3a;--range:#274868;--soft:#3a4653;--line:#3a4653;--input:#738190;--input2:#7d8b99;--glass:rgb(255 255 255/.08);--text:#f3f6f9;--text2:#bac5cf;--text3:#9ba7b3;--action:#74abff;--action-dark:#94beff;--on:#071426;--hero:#0d2b4e;--error:#ff9494;--sky:#8fb5d2;--fri:#74abff;--sat:#45c4c4;--sun:#ff8084;--ex1:#e6a755;--ex2:#caa0f0}
+.dark{color-scheme:dark;--page:#0f141a;--surface:#1a212a;--selected:#1c3450;--hover:#212d3a;--range:#274868;--soft:#3a4653;--line:#3a4653;--input:#738190;--input2:#7d8b99;--glass:rgb(255 255 255/.08);--text:#f3f6f9;--text2:#bac5cf;--text3:#9ba7b3;--action:#74abff;--action-dark:#94beff;--on:#071426;--hero:#0d2b4e;--error:#ff9494;--sky:#8fb5d2;--fri:#74abff;--sat:#45c4c4;--sun:#c79bf0;--ex1:#e6a755;--ex2:#a5cf5f}
 dialog{color:var(--text)}
 .dark #toast{box-shadow:0 0 0 1px var(--line)}.dark .notice{border-bottom:1px solid var(--line)}.dark dialog::backdrop{background:rgb(0 0 0/.72)}
 .dark .map:not(.sat) .canvas>svg [fill="#e7e7e7"]{fill:#161d25}.dark .map:not(.sat) .canvas>svg [stroke="#fff"]{stroke:#2c3844}.dark .map:not(.sat) .canvas>svg>path[stroke="#cce8ff"]{stroke:#23506f}.dark .map:not(.sat) .canvas text{fill:#a9d2f0}
@@ -477,7 +477,7 @@ dialog{color:var(--text)}
 .dark .plane .tail{fill:#8fa9c4}.dark .plane .tail{stroke:#8fa9c4}.dark .plane .body,.dark .plane .line{stroke:#6e8cab}
 .dark #phone{background:#0d2237}
 /* The phone shows WhatsApp's own light screen in every theme. */
-.iphone{color-scheme:light;--page:#f2f2f2;--surface:#fff;--selected:#eaf5ff;--action:#065af3;--text:#000;--text2:#4a4a4a;--text3:#6b6b6b;--line:#d8d8d8;--sky:#cce8ff;--fri:#065af3;--sat:#077a7a;--sun:#eb2026;--ex1:#8a4b00;--ex2:#7a3ea8;--error:#c4161c}
+.iphone{color-scheme:light;--page:#f2f2f2;--surface:#fff;--selected:#eaf5ff;--action:#065af3;--text:#000;--text2:#4a4a4a;--text3:#6b6b6b;--line:#d8d8d8;--sky:#cce8ff;--fri:#065af3;--sat:#077a7a;--sun:#7a3ea8;--ex1:#8a4b00;--ex2:#4d7c0f;--error:#c4161c}
 /* Custom colours: tints come from the picked colour. */
 .custom{--selected:color-mix(in srgb,var(--action) 12%,var(--surface));--hover:color-mix(in srgb,var(--action) 5%,var(--surface));--range:color-mix(in srgb,var(--action) 24%,var(--surface))}
 .custom dialog::before{background:conic-gradient(from var(--turn),color-mix(in srgb,var(--action) 45%,#fff),#fff 8%,var(--action) 16%,color-mix(in srgb,var(--action) 45%,#fff) 30% 50%,#fff 58%,var(--action) 66%,color-mix(in srgb,var(--action) 45%,#fff) 80%)}

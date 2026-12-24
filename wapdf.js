@@ -2,7 +2,7 @@
 /* ---------- The itinerary as a PDF, made in the browser ----------
    Each page is a picture of the plan with real text behind it, so it can be searched, copied and read aloud.
    "Directions" links open Google Maps. Changes made during the trip go into a new copy. */
-const PDF_INK = { fri: '#065af3', sat: '#077a7a', sun: '#eb2026', ex1: '#8a4b00', ex2: '#7a3ea8' };
+const PDF_INK = { fri: '#065af3', sat: '#077a7a', sun: '#7a3ea8', ex1: '#8a4b00', ex2: '#4d7c0f' };
 const PDF_W = 595, PDF_H = 842, PDF_S = 2.5;
 const pdfCache = new Map();
 const pdfName = () => 'Rishikesh itinerary.pdf';
