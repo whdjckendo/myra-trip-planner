@@ -47,8 +47,10 @@ function openDay(k, from, j = -1, kind = null) {
     if (same) { same.cards.splice(1, 0, cards[0]); same.stops.push(n); } else decks.push({ id, at: s[2], cards, stops: [n], n: 0 });
   });
   front.forEach(([id, n]) => { const x = decks.find(o => o.id === id); if (x && n < x.cards.length) x.n = n; });
-  show(`<div class="place dv"><aside class="dv-side" aria-label="Day ${i + 1}"><button class="link dv-all">Show all days</button>${dayHTML(d, i, j)}
-      ${D.length > 1 ? `<div class="dv-more" role="group" aria-label="Other days">${D.map((o, n) => n === i ? '' : `<button data-go-day="${o.k}" style="--c:var(--${o.k})"><b>Day ${n + 1}: ${o.name}</b><span>${o.date}</span>${CHEV}</button>`).join('')}</div>` : ''}</aside>
+  // The other days stay in order: earlier ones above the open day, later ones below it.
+  const others = (list, say) => list.length ? `<div class="dv-more" role="group" aria-label="${say}">${list.map(o => `<button data-go-day="${o.k}" style="--c:var(--${o.k})"><b>Day ${D.indexOf(o) + 1}: ${o.name}</b><span>${o.date}</span>${CHEV}</button>`).join('')}</div>` : '';
+  show(`<div class="place dv"><aside class="dv-side" aria-label="Day ${i + 1}"><button class="link dv-all">Show all days</button>${others(D.slice(0, i), 'Earlier days')}${dayHTML(d, i, j)}
+      ${others(D.slice(i + 1), 'Later days')}</aside>
     <section class="map dv-map ${X.sat ? 'sat' : ''}" aria-label="Map of day ${i + 1}">${canvasHTML(D, [])}
       <svg class="dv-lines" aria-hidden="true"></svg><div class="decks">${decks.map((x, n) => `<div class="deck ${x.stops.includes(j) ? 'now' : ''}" data-n="${n}" style="--c:var(--${k})"></div>`).join('')}</div></section>
     ${j < 0 ? sideHTML() : placeHTML(d, j)}</div>`);
@@ -56,7 +58,7 @@ function openDay(k, from, j = -1, kind = null) {
   decks.forEach((x, n) => paintDeck(n)); fitDay();
   if (j < 0) wireSide(); else { wireDays(); wirePlace(d, j); }
   $('.dv-all').onclick = () => { render(); focusOn(`.day[data-day=${k}] .day-h`); };
-  $$('[data-go-day]').forEach(b => b.onclick = () => openDay(b.dataset.goDay, b.getBoundingClientRect()));
+  $$('[data-go-day]').forEach(b => b.onclick = () => openDay(b.dataset.goDay, { was: X.day, row: b.offsetHeight, tall: $('.dv-side .day').offsetHeight }));
   $('.pl-main, .side').scrollTop = scroll;
   if (!stay) { focusOn('.dv-side .day-h'); slide(from); }
 }
@@ -75,9 +77,24 @@ function paintDeck(n) {
 // In narrow windows the panel sits below the map, so it scrolls into view.
 function showPanel() { focusOn('.pl-main h1'); if (!matchMedia('(min-width:1101px)').matches) reveal($('.pl-main')); }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+// A spring that runs 15% past its end before it settles.
+const BOUNCE = (() => {
+  const z = .517, r = Math.sqrt(1 - z * z), at = t => 1 - Math.exp(-z * 11 * t) * (Math.cos(r * 11 * t) + z / r * Math.sin(r * 11 * t));
+  return `linear(${Array.from({ length: 41 }, (_, i) => i === 40 ? 1 : at(i / 40).toFixed(4)).join(',')})`;
+})();
+// Moving between days: the open day folds into its row while the new one unfolds from its own, in place.
+function unfold({ was, row, tall }) {
+  const side = $('.dv-side'), card = $('.day', side), old = $(`[data-go-day="${was}"]`, side), clip = { overflow: 'hidden' }, top = { ...clip, alignItems: 'flex-start', paddingTop: '13px' };
+  const easing = CSS.supports('transition-timing-function', BOUNCE) ? BOUNCE : 'cubic-bezier(.3,1.5,.5,1)';
+  side.style.overflow = 'hidden';
+  if (old) old.animate([{ ...top, height: tall + 'px' }, { ...top, height: row + 'px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  card.animate([{ ...clip, height: row + 'px' }, { ...clip, height: card.offsetHeight + 'px' }], { duration: 700, easing }).onfinish = () => { side.style.overflow = ''; };
+  $$('.deck').forEach((e, n) => e.animate([{ opacity: 0, translate: '0 -10px' }, { opacity: 1, translate: '0 0' }], { duration: 260, delay: 120 + n * 70, easing: 'ease-out', fill: 'backwards' }));
+}
 // The day's card travels from where it was clicked to the left column, then the stacks appear one by one.
 function slide(from) {
   if (calm()) return;
+  if (from && from.was) return unfold(from);
   const side = $('.dv-side'), card = $('.day', side), to = card.getBoundingClientRect();
   if (from && from.width) {
     side.style.overflow = 'visible';
