@@ -302,8 +302,10 @@ dlg.addEventListener('close', () => {
 });
 
 const PHOTO_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.5"/></svg>';
+// The paper plane that stands in for the word "Send".
+const SEND = '<svg class="send" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.500 2.500 10.500 13.500M21.500 2.500l-6.500 19-4.500-8-8-4.500z"/></svg>';
 const promptBox = (ph, send) => `<form class="prompt"><div class="prompt-box"><div class="ta"><div class="ghost" aria-hidden="true"></div><textarea rows="1" aria-label="Message Myra" placeholder="${ph}"></textarea></div>
-  <div class="attach"></div><button class="btn">${send}</button></div>
+  <div class="attach"></div><button class="btn${send === 'Send' ? ' icon-send" aria-label="Send" title="Send' : ''}">${send === 'Send' ? SEND : send}</button></div>
   <div class="prompt-more"><button type="button" class="photo-btn">${PHOTO_ICON}<span>Add a photo or saved post</span></button>
   <input type="file" accept="image/*" hidden></div></form>`;
 const attachedHTML = () => S.photo ? `<div class="attached"><img src="${S.photo.src}" alt="${S.photo.sample ? 'Food on a cafe table above the river' : 'Your photo'}"><div><b>${S.photo.sample ? 'Saved post' : 'Your photo'}</b><span>1 photo added</span></div></div>` : '';
@@ -657,7 +659,7 @@ function sideHTML() {
     <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span class="row-p">${rs(cost(k, P.c[k]))}${isKept(k) ? `<i class="row-tick" role="img" aria-label="Added to itinerary">${TICK}</i>` : ''}</span></div><div><span>${whyOf(k)}</span>${openLink(k, o)}</div>
       ${k === 'transport' && P.open === 'rides' && !roomy.matches ? `<div class="swap" role="radiogroup" aria-label="${FARE_WORD[P.c.transport]} options">${FARES[P.c.transport].map((x, i) => `<label><input type="radio" name="ride" value="${i}" ${fareOf().i === i ? 'checked' : ''}>${art(P.c.transport)}<span>${x[0]}<small>${x[3]}, ${durText(x[4])}</small></span><b>${rs(fareCost(i))}</b></label>`).join('')}${addPick}</div>` : ''}${P.open === k && (k === 'stay' || !roomy.matches) ? `<div class="swap" role="radiogroup" aria-label="Options">${Object.entries(DATA[k].opts).map(([v, x]) => `<label><input type="radio" name="${k}" value="${v}" ${P.c[k] === v ? 'checked' : ''}>${art(artOf(k, v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost(k, v))}</b></label>`).join('')}${roomy.matches ? '' : addPick}</div>` : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
     <p class="kept"><button class="link" id="toChat">Back to chat</button> Saved in this browser.</p>
-    <div class="sum"><form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form>${sumHTML()}
+    <div class="sum"><form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button aria-label="Send" title="Send">${SEND}</button></form>${sumHTML()}
       <button class="btn" id="review">Review and book</button></div></section>`;
 }
 function sumHTML() {
