@@ -343,7 +343,7 @@ const TASKS = [['train', 'Compare transport prices', 'Flights, trains, buses and
 let focusItem = null;
 
 function resetTrip(place) {
-  lastLean = 50; A = place ? { place } : {}; A.oneWay = $('[data-trip=one]').getAttribute('aria-pressed') === 'true'; log = []; current = null; built = false; extra = false; focusItem = null; P.c = {}; P.adds = {}; view = 'start';
+  lastLean = 50; A = place ? { place } : {}; A.oneWay = $('[data-trip=one]').getAttribute('aria-pressed') === 'true'; log = []; current = null; built = false; extra = false; focusItem = null; P.c = {}; P.adds = {}; X.open = null; view = 'start';
   S.text = ''; S.photo = null; S.gated = false; down.clear();
 }
 function start(place) {
@@ -630,7 +630,6 @@ function choose(c, say) { P.undo = { ...P.c }; P.c = { ...P.c, ...c }; P.say = s
 // The plan panel sits beside the whole map and beside a single day. Changes made in it keep that map.
 const redraw = () => { const y = stage.scrollTop; view === 'day' ? openDay(X.day) : render(); stage.scrollTop = y; };
 
-let openCard = null; // the day whose stops are listed under the whole map
 function render() {
   const scroll = $('.side') ? $('.side').scrollTop : 0;
   view = 'plan'; save();
@@ -780,7 +779,7 @@ function mapHTML(cafe) {
   const tags = [[...st.tag, '', placeOf(st.fri[0])], [eatAt().name, 574, 398, '', cafe, 'lunch'], ['Triveni Ghat', 400, 470, 'm', '', 'triveni'],
     ...[['Check in', ['Your stay, Tapovan', 580, 232, 'l']], ['Parmarth', ['Parmarth Niketan', 792, 356, '']], ['Shivpuri', ['Shivpuri', 952, 56, '']], ['Neer Garh', ['Neer Garh waterfall', 670, 116, 'l']], ['Beatles', ['Beatles Ashram', 822, 486, '']],
       ['Kunjapuri', ['Kunjapuri temple', 300, 190, 'm']], ['Yoga', ['Yoga class', 540, 186, 'l']], ['Ram Jhula', ['Ram Jhula market', 494, 440, '']]].filter(x => has(x[0])).map(x => [...x[1], '', placeOf(x[0])])];
-  if (!D.some(d => d.k === openCard)) openCard = D[0].k;
+  X.open = X.open || [D[0].k];
   return canvasHTML(D, tags) + `<div class="days">${D.map((d, i) => dayHTML(d, i)).join('')}</div>`;
 }
 // Each label opens its stop. Tags are [name, x, y, side, photo, place].
@@ -796,16 +795,18 @@ function canvasHTML(D, tags) {
     ${tags.map(t => `<button class="tag ${t[3] || ''}" data-stop="${stop(t[5])}" style="left:${t[1]}px;top:${t[2]}px">${t[4] ? '<img src="assets/cafe.jpg" alt="">' : art(placeArt(t[5]))}${t[0]}</button>`).join('')}
     ${D.map(d => d.stops.map((s, i) => `<span class="pin" data-d="${d.k}" style="--c:var(--${d.k});left:${s[2][0]}px;top:${s[2][1]}px">${i + 1}</span>`).join('')).join('')}${view === 'plan' ? D.map((d, i) => `<b class="daymark" style="left:${d.stops[0][2][0]}px;top:${d.stops[0][2][1] - 18}px">Day ${i + 1}</b>`).join('') : ''}</div></div>`;
 }
-// Under the whole map one day lists its stops at a time. The arrow opens a day's list, the heading opens the day up close.
+// Under the whole map the first day starts with its stops listed. The arrow opens or closes only its own day, which then stays
+// that way until it is clicked again. The heading opens the day up close.
 const NEXT = '<svg class="to" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1.500L20 6l-5 4.500"/></svg>';
-const dayHTML = (d, i, open) => { const rode = added(P.c).filter(r => r.day.k === d.k), all = view === 'plan', shut = all && d.k !== openCard;
+const dayHTML = (d, i, open) => { const rode = added(P.c).filter(r => r.day.k === d.k), all = view === 'plan', shut = all && !X.open.includes(d.k);
   return `<div class="day ${all ? 'tint' : ''} ${shut ? 'shut' : ''}" data-day="${d.k}" style="--c:var(--${d.k})"><button class="day-h"><span class="scene">${d.stops.map(s => /Lunch/.test(s[0]) && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(stopArt(s[0]))).join(all && d.stops.length < 4 ? NEXT : '')}</span><span><b>Day ${i + 1}: ${view === 'plan' && days() > 3 ? d.name.slice(0, 3) : d.name}</b><span class="date">${d.date}</span></span></button>${all ? `<button class="day-tog" aria-expanded="${!shut}" aria-label="Stops on day ${i + 1}">${CHEV}</button>` : ''}${d.stops.map((s, j) => { const r = rode.find(x => x.j === j);
     return `<button class="stop" data-stop="${d.k} ${j}" ${open === j ? 'aria-current="true"' : ''}><i class="pin">${j + 1}</i><span class="t">${stopLink(s[0])}</span><time>${s[1]}</time></button>${noteOf(s[0]) ? `<p class="rode"><span>${noteOf(s[0])}</span></p>` : ''}${r ? `<p class="rode"><span>${r.s.name}</span><time>${clock(r.s.dep)}</time></p>` : ''}`; }).join('')}</div>`; };
 function wireDays() {
   $$('.day-h').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.day; view === 'day' ? $('.dv-all').click() : openDay(k, b.parentNode.getBoundingClientRect()); });
   $$('.day-tog').forEach(b => b.onclick = () => {
-    const k = b.parentNode.dataset.day; openCard = openCard === k ? '' : k;
-    $$('.day').forEach(d => { const on = d.dataset.day === openCard; d.classList.toggle('shut', !on); $('.day-tog', d).setAttribute('aria-expanded', on); }); fitMap();
+    const card = b.parentNode, k = card.dataset.day, on = !X.open.includes(k);
+    X.open = on ? [...X.open, k] : X.open.filter(x => x !== k);
+    card.classList.toggle('shut', !on); b.setAttribute('aria-expanded', on); fitMap();
   });
   $$('[data-stop]').forEach(b => b.onclick = () => { const [k, j] = b.dataset.stop.split(' '); if (view === 'place' && k === X.day && +j === X.j && X.kind !== 'food') return openDay(k); openPlace(k, +j); showPanel(); });
 }

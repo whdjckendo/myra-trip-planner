@@ -83,7 +83,7 @@ function removeRide(key) { delete P.adds[key]; save(); }
 
 /* ---------- A stop's details, in the panel to the right of the day map ---------- */
 // X is where the traveller is: the day, the stop, which options are showing and which one is opened up.
-const X = { day: null, j: 0, kind: null, more: null, sat: false };
+const X = { day: null, j: 0, kind: null, more: null, sat: false, open: null };
 const CALL = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 3.500l3 .5 1.500 4-2 1.700a13 13 0 0 0 5.300 5.300l1.700-2 4 1.500.5 3c0 1.700-1.300 3-3 3C10 20.500 3.500 14 3.500 6.500c0-1.700 1.300-3 3-3z"/></svg>';
 const TICK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
 const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';

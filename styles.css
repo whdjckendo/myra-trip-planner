@@ -568,3 +568,5 @@ dialog{color:var(--text)}
 .fil-card:hover{border-color:var(--action)}.fil-card[aria-pressed=true]{background:var(--selected);border-color:var(--action);box-shadow:0 0 0 1px var(--action)}.fil-card[aria-pressed=true] b{color:var(--action)}
 .fil-card svg.art{stroke:#0b0f14;stroke-width:1.8;overflow:hidden}
 .fil-cards:not(.plain):has(:nth-child(4)){grid-template-columns:1fr 1fr}
+.day{grid-template-columns:minmax(0,1fr)}.stop .t{min-width:0}
+@media(min-width:1101px){.days:has(.day:nth-child(5)){grid-auto-columns:minmax(212px,1fr)}}
