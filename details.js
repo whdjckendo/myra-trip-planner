@@ -2,7 +2,9 @@
 /* ---------- Details of a compared option ----------
    Clicking a card in a comparison picks it and opens its details in the panel on the right, in place of the plan.
    P.info is on while they show. All sample data. */
-const infoOn = () => !!P.info && !!P.open && view === 'plan' && roomy.matches && !P.filters && !P.plus;
+// In wide windows they fill the panel. On phones they open under the picked card.
+const infoOpen = () => !!P.info && !!P.open && view === 'plan' && !P.filters && !P.plus;
+const infoOn = () => infoOpen() && roomy.matches;
 const INFO_WORD = { transport: () => `${FARE_WORD[P.c.transport]} details`, stay: () => 'Stay details', activity: () => 'Activity details', food: () => 'Food and travel details' };
 const FOOD_FACTS = {
   low: [['Meals', 'Thalis, street snacks and tea stalls'], ['Getting around', 'Mostly walking, with a shared auto when it’s far']],
@@ -27,14 +29,15 @@ function closeInfo() { P.info = false; render(); focusOn('.cmp input:checked'); 
 // Keeps the picked option, then shows the plan again so its new tick can be seen.
 function keepPick() {
   const k = pickKind(), n = k === 'food' ? pick(k).d : bookingName(k), seat = k === 'transport' && seatNote(tripSeat()), y = stage.scrollTop;
-  P.adds.kept = { ...P.adds.kept, [k]: pickSig(k) }; P.info = false; render(); stage.scrollTop = y;
-  focusOn(roomy.matches ? '.cmp input:checked' : '.swap input:checked'); cheer(pickCard());
-  const row = $(`[data-item=${k}]`).closest('.item').querySelector('.row-tick'); if (row) row.classList.add('new');
+  // On phones the plan comes back, with the new tick in view.
+  P.adds.kept = { ...P.adds.kept, [k]: pickSig(k) }; P.info = false; if (!roomy.matches) P.open = null; render(); if (roomy.matches) stage.scrollTop = y;
+  const line = $(`.item [data-item=${k}]`).closest('.item'), row = line.querySelector('.row-tick'); if (row) row.classList.add('new');
+  if (roomy.matches) { focusOn('.cmp input:checked'); cheer(pickCard()); } else { focusOn(`.item [data-item=${k}]`); line.scrollIntoView({ block: 'center' }); cheer(line); }
   sayAdded(n, seat ? `${seat}. It’s in your itinerary.` : undefined);
 }
 function wireInfo() {
   const k = pickKind(), i = pickInfo(k), box = $('.info .bk'), on = (s, f) => { const e = $(s, box); if (e) e.onclick = f; };
-  $('#infoDone').onclick = closeInfo;
+  if ($('#infoDone')) $('#infoDone').onclick = closeInfo;
   on('[data-seat]', () => openSeats(i.seat));
   on('[data-add]', keepPick);
   on('[data-pay]', () => { setBooked(k, `${i.b.name} ${i.b.sub}`); render(); focusOn('.info [data-unpay]'); cheer($('.info .bk')); toast('Booked. This is a demo, so no payment was taken.'); });
@@ -42,5 +45,7 @@ function wireInfo() {
 }
 // Picking a new card redraws the page by itself. The card already in the plan only needs its details opened.
 function wireCards() {
-  $$('.cmp-card input').forEach(e => e.onclick = () => { P.info = true; if (e.defaultChecked) { const { name, value } = e; render(); focusOn(`.cmp input[name=${name}][value="${value}"]`); } });
+  // On phones the picked card moves up, so its details are in view.
+  const show = () => { const c = infoOpen() && !roomy.matches && pickCard(); if (c) stage.scrollTo({ top: stage.scrollTop + c.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12, behavior: calm() ? 'auto' : 'smooth' }); };
+  $$('.cmp-card input').forEach(e => e.onclick = () => { setTimeout(show); P.info = roomy.matches || !(e.defaultChecked && P.info); if (e.defaultChecked) { const { name, value } = e; render(); focusOn(`.cmp input[name=${name}][value="${value}"]`); } });
 }

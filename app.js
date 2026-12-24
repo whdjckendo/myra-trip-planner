@@ -188,7 +188,8 @@ function remember() {
 function goBack() {
   if (P.filters) return showFilters(false);
   if (P.plus) return closePlus();
-  if (infoOn()) return closeInfo();
+  if (infoOpen()) return closeInfo();
+  if (P.open && view === 'plan' && !roomy.matches) return closePick();
   const to = trail.pop();
   if (!to) return dlg.close();
   here = null;
@@ -636,16 +637,22 @@ function adapt(keys) {
 
 function choose(c, say) { P.undo = { ...P.c }; P.c = { ...P.c, ...c }; P.say = say || ''; view === 'review' ? review() : redraw(); }
 // The plan panel sits beside the whole map and beside a single day. Changes made in it keep that map.
-const redraw = () => { const y = stage.scrollTop; view === 'day' ? openDay(X.day) : render(); stage.scrollTop = y; };
+const redraw = () => { const y = stage.scrollTop, day = view === 'day'; day ? openDay(X.day) : render(); if (day || roomy.matches) stage.scrollTop = y; };
 
+// On phones the plan is one long page. Opening a part of it starts at the top; closing it goes back to where the plan was.
+let planTop = 0, planPart = '';
 function render() {
+  const same = view === 'plan', top = stage.scrollTop, part = P.filters ? 'filters' : P.plus ? 'plus' : P.open || 'plan', before = planPart;
+  if (same && before === 'plan') planTop = top;
+  planPart = part;
   // The panel and the comparison keep their place, unless something else is about to show in them.
   const old = $('.side'), grid = $('.cmp'), scroll = old ? old.scrollTop : 0, down = grid ? grid.scrollTop : 0, was = old && old.classList.contains('info'), kind = grid && grid.dataset.k;
   view = 'plan'; save();
-  show(`<div class="plan">${P.open && roomy.matches ? compareHTML(P.open) : `<section class="map ${X.sat ? 'sat' : ''}" aria-label="Map of the trip">${mapHTML(snap())}${satHTML()}</section>`}${sideHTML()}</div>`);
+  show(`<div class="plan">${P.open ? compareHTML(P.open) : `<section class="map ${X.sat ? 'sat' : ''}" aria-label="Map of the trip">${mapHTML(snap())}${satHTML()}</section>`}${sideHTML()}</div>`);
   if ($('.cmp')) { $('.cmp').dataset.k = P.open; if (kind === P.open) $('.cmp').scrollTop = down; }
   if (!!was === infoOn()) $('.side').scrollTop = scroll;
   drawArrows(); fitMap(); wireSat(); wireSide();
+  if (!roomy.matches && same) stage.scrollTop = part === before ? top : part === 'plan' ? planTop : 0;
 }
 function sideHTML() {
   if (P.filters) return filtersHTML();
@@ -657,15 +664,18 @@ function sideHTML() {
   const party = isGroup() ? ` For ${A.type === 'partner' ? 'you and your partner' : `${A.size || 'a group'}${A.type ? ' ' + (A.size ? 'of you, with ' : 'of ') + A.type : A.size ? ' of you' : ''}`}. Prices are per person.` : '';
   return `<section class="side" aria-label="Your plan"><div><h1>Your ${name} for ${rs(t)}</h1><p class="lead">${snap() ? 'Built around The Arches Cafe, ' : 'Rishikesh, '}${kind}.${party}</p><button class="btn quiet fil-btn" id="filters"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Filters</button></div>
     <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span class="row-p">${rs(cost(k, P.c[k]))}${isKept(k) ? `<i class="row-tick" role="img" aria-label="Added to itinerary">${TICK}</i>` : ''}</span></div><div><span>${whyOf(k)}</span>${openLink(k, o)}</div>
-      ${k === 'transport' && P.open === 'rides' && !roomy.matches ? `<div class="swap" role="radiogroup" aria-label="${FARE_WORD[P.c.transport]} options">${FARES[P.c.transport].map((x, i) => `<label><input type="radio" name="ride" value="${i}" ${fareOf().i === i ? 'checked' : ''}>${art(P.c.transport)}<span>${x[0]}<small>${x[3]}, ${durText(x[4])}</small></span><b>${rs(fareCost(i))}</b></label>`).join('')}${addPick}</div>` : ''}${P.open === k && (k === 'stay' || !roomy.matches) ? `<div class="swap" role="radiogroup" aria-label="Options">${Object.entries(DATA[k].opts).map(([v, x]) => `<label><input type="radio" name="${k}" value="${v}" ${P.c[k] === v ? 'checked' : ''}>${art(artOf(k, v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost(k, v))}</b></label>`).join('')}${roomy.matches ? '' : addPick}</div>` : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
+      ${P.open === k && k === 'stay' && roomy.matches ? stayTypes() : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
     <p class="kept"><button class="link" id="toChat">Back to chat</button> Saved in this browser.</p>
-    <div class="sum"><form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button aria-label="Send" title="Send">${SEND}</button></form>${sumHTML()}
-      <button class="btn" id="review">Review and book</button></div></section>`;
+    <div class="sum"><div class="ask-in"><form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button aria-label="Send" title="Send">${SEND}</button></form></div>${saysHTML()}
+      <div class="sum-bar">${totHTML()}<button class="btn" id="review">Review and book</button></div></div></section>`;
 }
-function sumHTML() {
+const sumHTML = () => saysHTML() + totHTML();
+// On phones an answer shows by the message box, and any other note under the heading.
+let answered = '';
+const saysHTML = () => P.say ? `<div class="says${P.say === answered ? ' near' : ''}" role="status">${P.say}${P.undo ? ' <button class="link" id="undo">Undo</button>' : ''}</div>` : '';
+function totHTML() {
   const t = total(P.c), l = limit(), room = l === null ? 0 : l - t;
-  return `${P.say ? `<div class="says" role="status">${P.say}${P.undo ? ' <button class="link" id="undo">Undo</button>' : ''}</div>` : ''}
-      <div class="${room < 0 ? 'over' : ''}"><div class="tot"><span>Total</span><span>${rs(t)}</span></div>${l === null ? '' : `<div class="bar"><i style="width:${Math.min(100, t / l * 100)}%"></i></div>`}
+  return `<div class="${room < 0 ? 'over' : ''}"><div class="tot"><span>Total</span><span>${rs(t)}</span></div>${l === null ? '' : `<div class="bar"><i style="width:${Math.min(100, t / l * 100)}%"></i></div>`}
       <p>${l === null ? 'No upper limit set' : room < 0 ? `${rs(-room)} over your ${rs(l)} limit` : `${rs(room)} left from your ${rs(l)} limit`}</p></div>`;
 }
 // The link beside a booking. While the ways to travel are open, it leads on to the services for the chosen one, and back.
@@ -674,29 +684,43 @@ function openLink(k, o) {
   const text = rides ? 'Compare all transport' : on ? (k === 'transport' ? 'Compare options' : 'Done') : DATA[k].act;
   return `<button class="link" data-item="${k}" data-open="${to}" aria-expanded="${on || rides}" aria-label="${text}: ${o.n}">${text}</button>`;
 }
+const stayTypes = () => `<div class="swap" role="radiogroup" aria-label="Type of stay">${Object.entries(DATA.stay.opts).map(([v, x]) => `<label><input type="radio" name="stay" value="${v}" ${P.c.stay === v ? 'checked' : ''}>${art(artOf('stay', v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost('stay', v))}</b></label>`).join('')}</div>`;
+// On phones the comparison is a page of its own, so what sits beside it in wide windows moves inside.
+function phoneCompare() {
+  const box = $('.cmp'); if (!box || roomy.matches) return;
+  $('#cmpDone').textContent = 'Back to plan';
+  const head = $('header', box);
+  if (P.open === 'stay') head.insertAdjacentHTML('afterend', stayTypes());
+  if (['transport', 'rides'].includes(P.open)) head.insertAdjacentHTML('afterend', `<div class="cmp-to">${openLink('transport', pick('transport'))}</div>`);
+  if (infoOpen()) {
+    const card = pickCard(), i = pickInfo(pickKind()); if (!card) return;
+    card.insertAdjacentHTML('afterend', `<div class="info">${infoCard(i, { kept: isKept(i.b.key), noPay: i.noPay })}</div>`);
+    if ($('#addPick')) $('#addPick').remove();
+  }
+}
 const addPick = '<button class="btn add-pick" id="addPick">Add to itinerary</button>';
 function closePick() { const k = P.open === 'rides' ? 'transport' : P.open; P.open = null; P.info = false; render(); focusOn(`[data-item=${k}]`); }
 // The option last added for each part of the trip. Picking a different one brings the button back.
 const pickKind = () => P.open === 'rides' ? 'transport' : P.open;
 const pickSig = k => `${P.c[k]} ${k === 'transport' ? fareOf().i : k === 'stay' ? stayAt().i : ''}`;
 const isKept = k => !!P.adds.kept && P.adds.kept[k] === pickSig(k);
-const pickCard = () => { const i = $(roomy.matches ? '.cmp input:checked' : '.swap input:checked'); return i && i.closest('label'); };
+const pickCard = () => { const i = $('.cmp-card input:checked'); return i && i.closest('label'); };
 function markAdded() {
   const k = pickKind(), card = k && pickCard();
   if (!card || !isKept(k)) return;
-  card.insertAdjacentHTML('beforeend', `<span class="added">${TICK}Added</span>`); $('#addPick').remove();
+  card.insertAdjacentHTML('beforeend', `<span class="added">${TICK}Added</span>`); if ($('#addPick')) $('#addPick').remove();
 }
 function wireSide() {
-  wireDays();
+  wireDays(); phoneCompare();
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = ''; redraw(); };
   if (P.filters) return wireFilters();
   if (P.plus) return wirePlaces();
-  if (infoOn()) wireInfo();
-  else {
+  if (infoOpen()) wireInfo();
+  if (!infoOn()) {
     $('#filters').onclick = () => showFilters(true);
     $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
     $('#review').onclick = review;
-    $('.ask').onsubmit = e => { e.preventDefault(); const v = $('.ask input').value.trim(); if (v) { ask(v); focusOn('.ask input'); } };
+    $('.ask').onsubmit = e => { e.preventDefault(); const v = $('.ask input').value.trim(); if (v) { ask(v); focusOn('.ask input'); answered = P.say; const a = !roomy.matches && $('.says'); if (a) { a.classList.add('near'); a.scrollIntoView({ block: 'center' }); } } };
   }
   $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-item=${b.dataset.item}]`); });
   if ($('#cmpDone')) $('#cmpDone').onclick = closePick;
@@ -718,7 +742,7 @@ function setSafe(on) {
 }
 function showFilters(on) {
   P.filters = on; P.plus = null; P.info = false; P.open = null; redraw(); $('.side').scrollTop = 0;
-  focusOn(on ? '.fil h1' : '#filters'); if (!roomy.matches) reveal($('.side h1'));
+  focusOn(on ? '.fil h1' : '#filters'); if (on && !roomy.matches) reveal($('.side h1'));
 }
 // Stay and transport show what is in the plan now. The rest show what the traveller has said.
 const picked = (k, v) => k === 'stay' ? P.c.stay === v : k === 'travel' ? P.c.transport === v
@@ -742,7 +766,7 @@ function wireFilters() {
 }
 // In wide windows the options for one booking take the map's place, so each gets a full card.
 const roomy = matchMedia('(min-width:1101px)');
-roomy.addEventListener('change', () => { if (view === 'plan' && P.open) render(); });
+roomy.addEventListener('change', () => { if (view === 'plan') render(); });
 const CMP = { transport: () => 'Ways to get to Rishikesh', stay: () => 'Places to stay in Tapovan', activity: () => 'What to do that morning', food: () => 'Food and local travel' };
 function compareHTML(k) {
   const gap = d => d === 0 ? 'Same price' : `${rs(Math.abs(d))} ${d < 0 ? 'less' : 'more'}`;
@@ -880,12 +904,12 @@ function spaceTags(s) {
   const map = $('.map').getBoundingClientRect(), top = map.top + 4, floor = $('.days').getBoundingClientRect().top - 2, taken = $$('.canvas .pin, .maptype').map(p => p.getBoundingClientRect());
   // Day headings settle first, so the labels keep off them.
   const tags = [...$$('.canvas .daymark'), ...$$('.tag')]; tags.forEach(t => { t.style.translate = ''; });
-  const clear = (b, dy, dx = 0) => b.top + dy >= top && b.bottom + dy <= floor && (!dx || b.left + dx > map.left + 4 && b.right + dx < map.right - 4) && taken.every(o => b.right + dx < o.left || b.left + dx > o.right || b.bottom + dy < o.top || b.top + dy > o.bottom);
+  const clear = (b, dy, dx = 0) => b.top + dy >= top && b.bottom + dy <= floor && b.left + dx > map.left + 4 && b.right + dx < map.right - 4 && taken.every(o => b.right + dx < o.left || b.left + dx > o.right || b.bottom + dy < o.top || b.top + dy > o.bottom);
   tags.forEach(t => {
     const b = t.getBoundingClientRect(), tries = [0]; for (let i = 3; i <= 60; i += 3) tries.push(i, -i);
     // A heading near the top edge stays by its stop unless something is in its way.
     const stay = t.matches('.daymark') && taken.every(o => b.right < o.left || b.left > o.right || b.bottom < o.top || b.top > o.bottom);
-    let dx = 0, dy = stay ? 0 : tries.find(d => clear(b, d));
+    let dx = 0, dy = stay ? 0 : tries.find(d => clear(b, d) && (roomy.matches || Math.abs(d) < 12)); // small maps look sideways sooner
     if (dy === undefined) {
       const spots = []; for (let x = -200; x <= 200; x += 5) tries.forEach(y => spots.push([x, y]));
       [dx, dy] = spots.sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).find(p => clear(b, p[1], p[0])) || [0, 0];
@@ -905,8 +929,13 @@ function fitMap() {
     // Long trips and small windows drop the label pictures so every name stays readable.
     c.classList.toggle('busy', days() > 3 || lean() === 4 || s < .55); spaceTags(s);
   } else {
-    const s = Math.max(.7, box.clientWidth / 1208);
-    c.style.transform = `scale(${s})`; box.style.height = 624 * s + 'px'; box.scrollLeft = 600 * s - box.clientWidth / 2;
+    // Narrow windows fit the stops, with room around them for the names.
+    const at = $$('.canvas .pin').map(p => [parseFloat(p.style.left), parseFloat(p.style.top)]), xs = at.map(p => p[0]), ys = at.map(p => p[1]), W = box.clientWidth;
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), dx = Math.max(1, Math.max(...xs) - x0), dy = Math.max(1, Math.max(...ys) - y0), side = W < 701 ? 46 : 110;
+    const s = Math.min(1, (W - side * 2) / dx, 420 / dy), H = Math.max(320, Math.min(560, dy * s + 150));
+    box.style.height = H + 'px'; c.style.setProperty('--zoom', Math.max(1, .86 / s));
+    c.style.transform = `translate(${(W - dx * s) / 2 - x0 * s}px,${88 + Math.max(0, (H - 150 - dy * s) / 2) - y0 * s}px) scale(${s})`;
+    c.classList.add('busy'); spaceTags(s);
   }
 }
 addEventListener('resize', fitMap);

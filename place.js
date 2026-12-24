@@ -153,7 +153,7 @@ const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" aria-
 
 const openPlace = (k, j, kind = null, more = null) => { X.more = more; openDay(k, null, j, kind); };
 // Draws the same stop again after something in it changed.
-const samePlace = () => infoOn() ? render() : openPlace(X.day, X.j, X.kind, X.more);
+const samePlace = () => infoOpen() ? render() : openPlace(X.day, X.j, X.kind, X.more);
 const lunchStop = () => { for (const d of dayPlan(snap())) { const j = d.stops.findIndex(s => placeOf(s[0]) === 'lunch'); if (j > -1) return [d, j]; } return null; };
 // 'food' shows places to eat near a stop that is not a restaurant itself. Choosing one replaces lunch.
 function spotFor(d, j) {
