@@ -657,9 +657,8 @@ function sideHTML() {
     <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span class="row-p">${rs(cost(k, P.c[k]))}${isKept(k) ? `<i class="row-tick" role="img" aria-label="Added to itinerary">${TICK}</i>` : ''}</span></div><div><span>${whyOf(k)}</span>${openLink(k, o)}</div>
       ${k === 'transport' && P.open === 'rides' && !roomy.matches ? `<div class="swap" role="radiogroup" aria-label="${FARE_WORD[P.c.transport]} options">${FARES[P.c.transport].map((x, i) => `<label><input type="radio" name="ride" value="${i}" ${fareOf().i === i ? 'checked' : ''}>${art(P.c.transport)}<span>${x[0]}<small>${x[3]}, ${durText(x[4])}</small></span><b>${rs(fareCost(i))}</b></label>`).join('')}${addPick}</div>` : ''}${P.open === k && (k === 'stay' || !roomy.matches) ? `<div class="swap" role="radiogroup" aria-label="Options">${Object.entries(DATA[k].opts).map(([v, x]) => `<label><input type="radio" name="${k}" value="${v}" ${P.c[k] === v ? 'checked' : ''}>${art(artOf(k, v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost(k, v))}</b></label>`).join('')}${roomy.matches ? '' : addPick}</div>` : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
     <p class="kept"><button class="link" id="toChat">Back to chat</button> Saved in this browser.</p>
-    <div class="sum">${sumHTML()}
-      <button class="btn" id="review">Review and book</button>
-      <form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form></div></section>`;
+    <div class="sum"><form class="ask"><input aria-label="Ask Myra to change anything" placeholder="Ask Myra to change anything"><button>Send</button></form>${sumHTML()}
+      <button class="btn" id="review">Review and book</button></div></section>`;
 }
 function sumHTML() {
   const t = total(P.c), l = limit(), room = l === null ? 0 : l - t;
