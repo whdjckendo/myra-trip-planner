@@ -859,7 +859,7 @@ function wireDays() {
   $$('.day-tog').forEach(b => b.onclick = () => {
     const card = b.parentNode, k = card.dataset.day, on = !X.open.includes(k);
     X.open = on ? [...X.open, k] : X.open.filter(x => x !== k);
-    card.classList.toggle('shut', !on); b.setAttribute('aria-expanded', on); fitMap();
+    b.setAttribute('aria-expanded', on); foldDay(card, on);
   });
   $$('[data-stop]').forEach(b => b.onclick = () => { const [k, j] = b.dataset.stop.split(' '); if (view === 'place' && k === X.day && +j === X.j && X.kind !== 'food') return openDay(k); openPlace(k, +j); showPanel(); });
 }

@@ -83,6 +83,19 @@ const BOUNCE = (() => {
   const z = .745, r = Math.sqrt(1 - z * z), at = t => 1 - Math.exp(-z * 11 * t) * (Math.cos(r * 11 * t) + z / r * Math.sin(r * 11 * t));
   return `linear(${Array.from({ length: 41 }, (_, i) => i === 40 ? 1 : at(i / 40).toFixed(4)).join(',')})`;
 })();
+// The arrow on a day under the whole map: its stops ease out below the heading, or fold back up, while the map settles to fit.
+function foldDay(card, on) {
+  const c = $('.canvas'), was = card.offsetHeight, map = getComputedStyle(c).transform, ease = 'cubic-bezier(.16,.84,.3,1)';
+  [card, c, ...card.children].forEach(e => e.getAnimations().filter(a => a.id === 'fold').forEach(a => { a.onfinish = null; a.cancel(); }));
+  card.classList.toggle('shut', !on); fitMap();
+  if (calm()) return;
+  const to = card.offsetHeight, time = { duration: on ? 420 : 280, easing: ease, id: 'fold' };
+  c.animate([{ transform: map }, { transform: getComputedStyle(c).transform }], time);
+  // The stops stay in place while the card closes over them.
+  card.classList.remove('shut');
+  card.animate([{ height: was + 'px' }, { height: to + 'px' }], time).onfinish = () => { card.classList.toggle('shut', !on); };
+  [...card.children].filter(e => !e.matches('.day-h,.day-tog')).forEach((e, i) => e.animate(on ? [{ opacity: 0, translate: '0 -10px' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 1 }, { opacity: 0 }], { ...time, delay: on ? 50 + i * 40 : 0, fill: 'backwards' }));
+}
 // Moving between days: the open day folds into its row while the new one unfolds from its own, in place.
 function unfold({ was, row, tall }) {
   const side = $('.dv-side'), card = $('.day', side), old = $(`[data-go-day="${was}"]`, side), clip = { overflow: 'hidden' }, top = { ...clip, alignItems: 'flex-start', paddingTop: '13px' };
