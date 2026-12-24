@@ -1,8 +1,8 @@
 'use strict';
 /* ---------- Prototype stages ----------
-   A bar for people viewing the prototype, not a part of Myra. It jumps to any of the six stages.
+   A bar for people viewing the prototype, not a part of Myra. It jumps to any of the seven stages.
    It keeps the trip in progress, and fills in any missing answers with a sample trip. */
-const STAGES = [['Ask', 'say the whole trip in one sentence'], ['Refine', 'tap an answer, or skip ahead'], ['See', 'your choices on one map'], ['Compare', 'see the details, pick another'], ['Confirm', 'check it all before booking'], ['Travel', 'change plans over WhatsApp']];
+const STAGES = [['Ask', 'say the whole trip in one sentence'], ['Refine', 'tap an answer, or skip ahead'], ['See', 'your choices on one map'], ['Explore', 'open a day, stop by stop'], ['Compare', 'see the details, pick another'], ['Confirm', 'check it all before booking'], ['Travel', 'change plans over WhatsApp']];
 const SAMPLE = [['place', 'Rishikesh'], ['who', 'solo'], ['size', '2 to 5'], ['type', 'friends'], ['budget', { max: 15000 }], ['days', 3]];
 
 if (!PANE) {
@@ -16,7 +16,7 @@ if (!PANE) {
     if (bar.parentNode !== host) host.append(bar);
     if (!bar.matches(':popover-open')) { bar.showPopover(); if (had) had.focus({ preventScroll: true }); }
   };
-  const stageNow = () => phoneOpen() ? 6 : pair || !dlg.open ? 0 : { start: 1, chat: 2, gate: 2, working: 2, plan: P.open ? 4 : 3, day: 3, place: 3, review: 5, finish: 5 }[view] || 0;
+  const stageNow = () => phoneOpen() ? 7 : pair || !dlg.open ? 0 : { start: 1, chat: 2, gate: 2, working: 2, plan: P.open ? 5 : 3, day: 4, place: 4, review: 6, finish: 6 }[view] || 0;
   const mark = () => {
     settle(); const n = stageNow();
     $$('button', bar).forEach(b => +b.dataset.stage === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
@@ -36,7 +36,7 @@ if (!PANE) {
   }
   async function jump(n) {
     if (pair) await keepOther(2);
-    if (phoneOpen()) { if (n === 6) return; $('#phone').close(); }
+    if (phoneOpen()) { if (n === 7) return; $('#phone').close(); }
     if (!dlg.open) openMyra();
     if (n === 1) { if (view !== 'start') { aside = tripState(); start(); } return; }
     bringBack();
@@ -47,10 +47,11 @@ if (!PANE) {
     }
     readyPlan();
     P.filters = false; P.plus = null; P.info = false; P.open = null;
-    if (n === 4) { P.open = nights() ? 'stay' : 'transport'; P.info = true; render(); }
+    if (n === 5) { P.open = nights() ? 'stay' : 'transport'; P.info = true; render(); }
     if (n === 3) render();
-    if (n === 5) review();
-    if (n === 6) { if (view !== 'finish') booked(); openPhone(); }
+    if (n === 4) openDay(dayPlan(snap())[0].k);
+    if (n === 6) review();
+    if (n === 7) { if (view !== 'finish') booked(); openPhone(); }
   }
   bar.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
