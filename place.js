@@ -79,7 +79,7 @@ function bookingName(k, o = pick(k)) {
   const r = k === 'transport' && o === pick(k) && added(P.c).find(x => SHARE[x.from]);
   return r ? o.n.replace('then cab', `then ${lower(kindWord(r.s))}`) : o.n;
 }
-function removeRide(key) { delete P.adds[key]; save(); }
+function removeRide(key) { delete P.adds[key]; setBooked(`svc:${key}`); if (P.adds.seats) { P.adds.seats = { ...P.adds.seats }; delete P.adds.seats[key]; } save(); }
 
 /* ---------- Removing and booking a stop ----------
    P.adds.off holds the stops taken off a day. P.adds.booked holds what was booked, with its name and price at that time,
@@ -107,13 +107,16 @@ function bookable(d, j) {
 const isBooked = b => !!(P.adds && P.adds.booked && P.adds.booked[b.key] === `${b.name} ${b.sub}`);
 const itemBooked = k => isBooked({ key: k, name: bookingName(k), sub: `${rs(cost(k, P.c[k]))}${isGroup() ? ' per person' : ''}` });
 function actsHTML(d, j) {
-  const b = bookable(d, j), on = isBooked(b);
-  return `<div class="pl-acts"><p>${on ? `<i class="tick">${TICK}</i>` : ''}<span><b>${on ? 'Booked: ' : ''}${b.name}</b>${b.sub}</span></p><div class="pair"><button class="btn quiet" id="dropStop" aria-label="Remove ${placeName(placeOf(d.stops[j][0]))} from your itinerary">Remove</button>${on ? '<button class="btn quiet" id="unbook">Cancel booking</button>' : `<button class="btn" id="bookStop" aria-label="Book: ${b.name}">Book</button>`}</div></div>`;
+  const b = bookable(d, j), on = isBooked(b), seat = on && b.k === 'transport' ? seatNote(tripSeat()) : '';
+  return `<div class="pl-acts"><p>${on ? `<i class="tick">${TICK}</i>` : ''}<span><b>${on ? 'Booked: ' : ''}${b.name}</b>${b.sub}${seat ? `, ${lower(seat)}` : ''}</span></p><div class="pair"><button class="btn quiet" id="dropStop" aria-label="Remove ${placeName(placeOf(d.stops[j][0]))} from your itinerary">Remove</button>${on ? '<button class="btn quiet" id="unbook">Cancel booking</button>' : `<button class="btn ${X.pay ? 'quiet' : ''}" id="bookStop" ${b.k ? `aria-expanded="${X.pay}"` : ''} aria-label="${X.pay ? 'Hide booking details' : `Book: ${b.name}`}">${X.pay ? 'Hide details' : 'Book'}</button>`}</div></div>${b.k && X.pay && !on ? bookCard(d, j) : ''}`;
 }
 function wireActs(d, j) {
   const b = bookable(d, j);
   if ($('#dropStop')) $('#dropStop').onclick = () => dropStop(d, j);
+  wireBook(d, j);
+  // Anything with a price opens its booking card first. A visit with nothing to pay is booked straight away.
   if ($('#bookStop')) $('#bookStop').onclick = () => {
+    if (b.k) { X.pay = !X.pay; samePlace(); focusOn('#bookStop'); return reveal($('.bk')); }
     P.adds.booked = { ...P.adds.booked, [b.key]: `${b.name} ${b.sub}` }; samePlace(); focusOn('#unbook');
     const box = $('.pl-acts'); reveal(box); setTimeout(() => cheer(box), 200); toast('Booked. This is a demo, so no payment was taken.');
   };
@@ -142,7 +145,7 @@ function putBack(key) {
 
 /* ---------- A stop's details, in the panel to the right of the day map ---------- */
 // X is where the traveller is: the day, the stop, which options are showing and which one is opened up.
-const X = { day: null, j: 0, kind: null, more: null, sat: false, open: null };
+const X = { day: null, j: 0, kind: null, more: null, sat: false, open: null, pay: false };
 const CALL = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 3.500l3 .5 1.500 4-2 1.700a13 13 0 0 0 5.300 5.300l1.700-2 4 1.500.5 3c0 1.700-1.300 3-3 3C10 20.500 3.500 14 3.500 6.500c0-1.700 1.300-3 3-3z"/></svg>';
 const TICK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
 const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -216,15 +219,17 @@ function moreHTML(r, s) {
     <h3>Good to know</h3><dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl>
     <div class="buy">${!on && isDown(r, s) ? `<div class="oops" role="alert">${deadEnd('drawnOut')}<p tabindex="-1">Sorry, the service is unavailable.</p></div>`
       : s.kind === 'eat' ? `<p>You pay at the table. This replaces lunch at ${eatAt().name}.</p>${fields(r)}<button class="btn" data-book>Book a table</button>`
-      : `<p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${note}</p><button class="btn ${on ? 'quiet' : ''}" data-add>${on ? 'Remove from itinerary' : 'Add to itinerary'}</button>`}</div></div>`;
+      : payHTML({ price: s.p, per: s.per, note, seat: rideSeat(r, s), on, booked: on && svcBooked(r, s) })}</div></div>`;
 }
 function wireMore(box, r, s) {
   const has = P.adds[r.key], on = has && has.kind === s.kind && has.i === s.i, add = $('[data-add]', box), book = $('[data-book]', box);
   if (book) { const t = wireTable(box); book.onclick = () => { P.adds.lunch = { kind: 'eat', i: s.i }; bookTable(t); }; }
   if (!add) return;
+  const fail = () => { down.add(`${r.key} ${s.name}`); samePlace(); const p = $('.more .oops p'); p.focus({ preventScroll: true }); return reveal(p.parentNode); };
+  wirePay(box, r, s, fail);
   add.onclick = () => {
     if (on) { removeRide(r.key); X.more = null; samePlace(); focusOn(`.svc[data-i="${s.i}"] .svc-go`); return toast('Removed from your itinerary.'); }
-    if (s.name === FULL) { down.add(`${r.key} ${s.name}`); samePlace(); const p = $('.more .oops p'); p.focus({ preventScroll: true }); return reveal(p.parentNode); }
+    if (s.name === FULL) return fail();
     P.adds[r.key] = { kind: s.kind, i: s.i }; X.more = null; samePlace(); focusOn(`.svc[data-i="${s.i}"] .svc-go`);
     const card = $(`.svc[data-i="${s.i}"]`); card.scrollIntoView({ block: 'nearest' }); setTimeout(() => cheer(card), 260); toast(`${s.name} is in your itinerary.`);
   };

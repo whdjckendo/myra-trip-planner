@@ -38,6 +38,7 @@ function openDay(k, from, j = -1, kind = null) {
   if (!d || j >= d.stops.length) return render();
   const stay = $('.dv') && X.day === k, front = stay ? decks.map(x => [x.id, x.n]) : [], was = stay && X.j === j && $('.pl-main, .side'), scroll = was ? was.scrollTop : 0;
   if (X.j !== j || X.day !== k) down.clear();
+  if (X.j !== j || X.day !== k || view !== 'place') X.pay = false;
   Object.assign(X, { day: k, j, kind }); view = j < 0 ? 'day' : 'place'; save();
   // A day that starts and ends at the same station has one stack there, not two.
   decks = [];
