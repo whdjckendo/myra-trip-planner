@@ -4,17 +4,17 @@
 // How many seats sit on each side of the aisle, and how many rows there are.
 const CABIN = { train: { sides: [2, 3], rows: 10, front: 'Coach C1, front' }, bus: { sides: [2, 2], rows: 9, front: 'Driver' }, flight: { sides: [3, 3], rows: 12, front: 'Front of the plane' } };
 const TRIP = {
-  train: { mins: 300, what: 'AC chair car', facts: [['Luggage', 'Two bags per person, kept overhead'], ['Food', 'Tea and a meal can be bought on board'], ['Cancellation', 'Free until 24 hours before departure']] },
-  bus: { mins: 390, what: 'AC coach, 36 seats', facts: [['Luggage', 'One bag and one backpack included'], ['Stops', 'One 20-minute food stop'], ['Cancellation', 'Free until 6 hours before departure']] },
-  cab: { mins: 270, what: 'Sedan for up to 4 people', facts: [['Luggage', 'Two large bags fit in the boot'], ['Included', 'Fuel, tolls and driver'], ['Cancellation', 'Free until 6 hours before pick-up']] },
-  flight: { mins: 50, what: 'Economy', facts: [['Luggage', '15 kg checked in, 7 kg in the cabin'], ['Check-in', 'Closes 60 minutes before departure'], ['Cancellation', 'A fee applies after booking']] }
+  train: { facts: [['Luggage', 'Two bags per person, kept overhead'], ['Food', 'Tea and meals are sold on board'], ['Cancellation', 'Free until 24 hours before departure']] },
+  bus: { facts: [['Luggage', 'One bag and one backpack included'], ['Stops', 'One 20-minute food stop'], ['Cancellation', 'Free until 6 hours before departure']] },
+  cab: { facts: [['Luggage', 'Two bags fit in the boot'], ['Included', 'Fuel, tolls and driver'], ['Cancellation', 'Free until 6 hours before pick-up']] },
+  flight: { facts: [['Luggage', '7 kg in the cabin. Checked bags depend on the fare.'], ['Check-in', 'Closes 60 minutes before departure'], ['Cancellation', 'Depends on the fare']] }
 };
 const wrapDay = m => (m + 1440) % 1440;
 
 // The seats chosen for one ride. They count only while the ride and the number of people stay the same.
 const seatsOf = s => { const x = P.adds && P.adds.seats && P.adds.seats[s.key]; return x && x.sig === s.sig && x.list.length === partySize() ? x.list : null; };
 const seatWord = list => `${list.length === 1 ? 'Seat' : 'Seats'} ${list.join(', ')}`;
-const tripSeat = () => CABIN[P.c.transport] ? { key: 'transport', sig: P.c.transport, kind: P.c.transport, rows: CABIN[P.c.transport].rows } : null;
+const tripSeat = () => CABIN[P.c.transport] ? { key: 'transport', sig: P.c.transport + (fareOf().i || ''), kind: P.c.transport, rows: P.c.transport === 'bus' ? fareOf().what.match(/\d+/)[0] / 4 : CABIN[P.c.transport].rows } : null;
 const rideSeat = (r, s) => s.kind === 'bus' ? { key: r.key, sig: s.name, kind: 'bus', rows: +s.what.match(/\d+/)[0] / 4, title: s.name, sub: `${rideText(r)}, ${r.day.name} ${clock(s.dep)}` } : null;
 const seatNote = s => { const l = s && seatsOf(s); return l ? seatWord(l) : ''; };
 
@@ -31,7 +31,7 @@ function payHTML({ price, per, note, seat, on, booked }) {
 function bookInfo(d, j) {
   const [label, time] = d.stops[j], b = bookable(d, j), per = isGroup() ? 'per person' : '', at = mins(time), line = (a, x, dur, c, y) => `<ol class="sv-time"><li><b>${a}</b>${x}</li><li class="dur">${dur}</li><li><b>${c}</b>${y}</li></ol>`;
   if (b.k === 'transport') {
-    const t = TRIP[P.c.transport], home = /home/.test(label), here = placeName(placeOf(label)), dur = `${Math.floor(t.mins / 60) ? `${Math.floor(t.mins / 60)} hr ` : ''}${t.mins % 60 ? `${t.mins % 60} min` : ''}`;
+    const f = fareOf(), t = { ...TRIP[P.c.transport], mins: f.mins, what: `${f.name}<br>${f.what}` }, home = /home/.test(label), here = placeName(placeOf(label)), dur = `${Math.floor(t.mins / 60) ? `${Math.floor(t.mins / 60)} hr ` : ''}${t.mins % 60 ? `${t.mins % 60} min` : ''}`;
     const seat = tripSeat(), sub = `${home ? `${here} to Delhi` : `Delhi to ${here}`}, ${d.name} ${d.date}`;
     return { b, per, art: P.c.transport, what: t.what, sub, time: home ? line(time, here, dur, clock(wrapDay(at + t.mins)), 'Delhi') : line(clock(wrapDay(at - t.mins)), 'Delhi', dur, time, here),
       facts: [[A.oneWay ? 'Ticket' : 'Return trip', A.oneWay ? 'One way' : seat ? 'Included. You keep the same seat number.' : 'Included in the price'], ...t.facts], seat: seat && { ...seat, title: b.name, sub }, note: A.oneWay ? 'One way.' : 'Covers both ways.' };

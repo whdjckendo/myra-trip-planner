@@ -105,9 +105,33 @@ function staysHTML(gap) {
   const v = P.c.stay, now = stayAt(), l = limit(), n = nights(), t = total(P.c), kind = { guest: 'Guesthouses', hostel: 'Hostels', cottage: 'Private cottages' }[v];
   const card = ([name, rate, p, d, plus], i) => { const on = i === now.i, over = l === null ? 0 : t + (p - now.p) * n - l;
     return `<label class="cmp-card">${art(i ? `${v}-${i + 1}` : v, 'top')}<span class="cmp-in"><span class="cmp-n"><input type="radio" name="place" value="${i}" ${on ? 'checked' : ''}><b>${name}</b></span>${stars(rate)}<span>${v === 'hostel' && isGroup() ? 'Shared dorm for your group' : d}</span><span>${plus}</span>
-      <span class="cmp-p"><strong>${rs(p * n)}</strong><span>${on ? 'In your plan' : gap((p - now.p) * n)}</span></span>${over > 0 ? `<span class="cmp-over">${rs(over)} over your limit</span>` : ''}</span></label>`; };
+      <span class="cmp-p"><strong>${rs(p * n)}</strong><span>${on ? 'In your plan' : gap((p - now.p) * n)}</span>${on ? addPick : ''}</span>${over > 0 ? `<span class="cmp-over">${rs(over)} over your limit</span>` : ''}</span></label>`; };
   return `<section class="cmp" aria-labelledby="cmpH"><header><div><h2 id="cmpH">${kind} in Tapovan</h2><p>Prices are for ${n} ${n === 1 ? 'night' : 'nights'}${isGroup() ? ', per person' : ''}. Pick one and your total updates.</p></div><button class="link" id="cmpDone">Back to map</button></header>
     <div class="cmp-grid five" role="radiogroup" aria-labelledby="cmpH">${STAYS[v].map(card).join('')}</div></section>`;
+}
+/* ---------- Services for each way to travel: the first is at the price already in the plan ---------- */
+// Name, rating, fare both ways, what it is, minutes each way, and one more thing worth knowing. Sample data.
+const FARES = {
+  train: [['Haridwar Morning Express', 4.4, 2900, 'AC chair car', 300, 'Meals sold on board'], ['Doab Superfast', 4.6, 3600, 'Executive chair car', 270, 'Breakfast included'], ['River Plains Mail', 4, 2300, 'Non-AC chair car', 360, 'Lowest train fare']],
+  bus: [['Shivalik Coaches', 4.3, 1900, 'AC coach, 36 seats', 390, 'One food stop'], ['Upper Ganga Lines', 4.5, 2300, 'AC recliner, 28 seats', 360, 'Fewer stops'], ['Plains Connect', 4, 1500, 'Non-AC coach, 40 seats', 420, 'Lowest bus fare'], ['Hill Premium', 4.7, 2700, 'Luxury coach, 24 seats', 360, 'Blanket and water included']],
+  cab: [['Hillway Cabs', 4.4, 6200, 'Sedan for up to 4 people', 270, 'Fuel and tolls included'], ['Doorstep Cabs', 4.6, 7400, 'SUV for up to 6 people', 270, 'More room for bags'], ['Town to Hills', 4.1, 5600, 'Hatchback for up to 3 people', 285, 'Lowest cab fare']],
+  flight: [['Skylark Air', 4.3, 7800, 'Economy', 50, '15 kg checked in'], ['Northwind Air', 4.5, 8900, 'Economy with extra legroom', 50, 'Free changes'], ['Bluebird Air', 4.1, 7100, 'Economy, cabin bag only', 55, 'Lowest flight fare']]
+};
+const FARE_WORD = { train: 'Train', bus: 'Bus', cab: 'Cab', flight: 'Flight' };
+// Picks are kept per way to travel, so going back to one brings the same service back.
+function fareOf(v = P.c.transport) {
+  const was = P.adds && P.adds.fare && P.adds.fare[v], i = was || 0, [name, rate, p, what, mins, plus] = FARES[v][i];
+  return { i, name, rate, p, what, mins, plus, chosen: was !== undefined };
+}
+const fareCost = i => cost('transport', P.c.transport) + (FARES[P.c.transport][i][2] - fareOf().p) / (A.oneWay ? 2 : 1);
+const durText = m => `${Math.floor(m / 60) ? `${Math.floor(m / 60)} hr` : ''}${m % 60 ? ` ${m % 60} min` : ''}${A.oneWay ? '' : ' each way'}`.trim();
+function faresHTML(gap) {
+  const v = P.c.transport, now = fareOf(), l = limit(), t = total(P.c), all = FARES[v];
+  const card = ([name, rate, , what, mins, plus], i) => { const on = i === now.i, d = fareCost(i) - fareCost(now.i), over = l === null ? 0 : t + d - l;
+    return `<label class="cmp-card">${art(v, 'top')}<span class="cmp-in"><span class="cmp-n"><input type="radio" name="ride" value="${i}" ${on ? 'checked' : ''}><b>${name}</b></span>${stars(rate)}<span>${what}, ${durText(mins)}</span><span>${plus}</span>
+      <span class="cmp-p"><strong>${rs(fareCost(i))}</strong><span>${on ? 'In your plan' : gap(d)}</span>${on ? addPick : ''}</span>${over > 0 ? `<span class="cmp-over">Takes you ${rs(over)} over your limit</span>` : ''}</span></label>`; };
+  return `<section class="cmp" aria-labelledby="cmpH"><header><div><h2 id="cmpH">${FARE_WORD[v]} options from Delhi</h2><p>${A.oneWay ? 'Prices are one way' : 'Prices cover both ways'}${isGroup() ? ', per person' : ''}. Pick one and your total updates.</p></div><button class="link" id="cmpDone">Back to map</button></header>
+    <div class="cmp-grid ${all.length === 4 ? 'four' : ''}" role="radiogroup" aria-labelledby="cmpH">${all.map(card).join('')}</div></section>`;
 }
 function wireStays() {
   $$('.cmp input[name=place]').forEach(i => i.onchange = () => {

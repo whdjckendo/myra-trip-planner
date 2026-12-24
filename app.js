@@ -576,10 +576,12 @@ const DATA = {
 const P = { c: {}, adds: {}, filters: false, open: null, day: null, say: '', undo: null };
 const pick = k => DATA[k].opts[P.c[k]];
 const perWay = t => A.oneWay ? t.replace(' each way', '') : t; // fares in DATA are for both ways
-const cost = (k, v) => k === 'transport' ? DATA[k].opts[v].p / (A.oneWay ? 2 : 1) - savedCabs({ ...P.c, transport: v }) : k === 'activity' && v === 'raft' && rafter() ? rafter().p : k === 'stay' ? stayAt(v).p * nights() : DATA[k].opts[v].p * (k === 'stay' ? nights() : k === 'food' ? days() : 1);
+const cost = (k, v) => k === 'transport' ? fareOf(v).p / (A.oneWay ? 2 : 1) - savedCabs({ ...P.c, transport: v }) : k === 'activity' && v === 'raft' && rafter() ? rafter().p : k === 'stay' ? stayAt(v).p * nights() : DATA[k].opts[v].p * (k === 'stay' ? nights() : k === 'food' ? days() : 1);
 const total = c => Object.entries(c).reduce((s, [k, v]) => s + cost(k, v), extras(c));
 const items = () => Object.keys(DATA).filter(k => k !== 'stay' || nights());
-const whyOf = (k, o = pick(k)) => k === 'stay' ? `${nights()} ${nights() === 1 ? 'night' : 'nights'}, ${isGroup() && o.group || o.why}` : k === 'transport' && P.c.transport === 'train' && o === pick(k) ? `${rs(cost(k, 'flight') - cost(k, 'train'))} less than flying` : o.why;
+const whyOf = (k, o = pick(k)) => k === 'stay' ? `${nights()} ${nights() === 1 ? 'night' : 'nights'}, ${isGroup() && o.group || o.why}` : k === 'transport' && o === pick(k) && fareOf().chosen ? `${fareOf().name}, ${lower1(fareOf().what)}` : k === 'transport' && P.c.transport === 'train' && o === pick(k) ? `${rs(cost(k, 'flight') - cost(k, 'train'))} less than flying` : o.why;
+// AC and SUV keep their capitals in the middle of a sentence.
+const lower1 = s => /^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 const dorm = () => isGroup() ? 'a shared dorm' : 'a women-only dorm';
 // Three plans to compare, shaped by the answers so far.
 function plans() {
@@ -643,8 +645,8 @@ function sideHTML() {
   const name = n === 1 ? 'day trip' : n === 3 && dayName(startDay(3)) === 'Friday' ? 'weekend' : n === 4 && startDay(4) === USUAL[4] ? 'Christmas trip' : `${n} days`;
   const party = isGroup() ? ` For ${A.type === 'partner' ? 'you and your partner' : `${A.size || 'a group'}${A.type ? ' ' + (A.size ? 'of you, with ' : 'of ') + A.type : A.size ? ' of you' : ''}`}. Prices are per person.` : '';
   return `<section class="side" aria-label="Your plan"><div><h1>Your ${name} for ${rs(t)}</h1><p class="lead">${snap() ? 'Built around The Arches Cafe, ' : 'Rishikesh, '}${kind}.${party}</p><button class="btn quiet fil-btn" id="filters"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Filters</button></div>
-    <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span>${rs(cost(k, P.c[k]))}</span></div><div><span>${whyOf(k)}</span><button class="link" data-open="${k}" aria-expanded="${P.open === k}" aria-label="${DATA[k].act}: ${o.n}">${P.open === k ? 'Done' : DATA[k].act}</button></div>
-      ${P.open === k && (k === 'stay' || !roomy.matches) ? `<div class="swap" role="radiogroup" aria-label="Options">${Object.entries(DATA[k].opts).map(([v, x]) => `<label><input type="radio" name="${k}" value="${v}" ${P.c[k] === v ? 'checked' : ''}>${art(artOf(k, v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost(k, v))}</b></label>`).join('')}</div>` : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
+    <div>${items().map(k => { const o = pick(k); return `<div class="item">${art(artOf(k))}<div><span>${bookingName(k)}</span><span>${rs(cost(k, P.c[k]))}</span></div><div><span>${whyOf(k)}</span>${openLink(k, o)}</div>
+      ${k === 'transport' && P.open === 'rides' && !roomy.matches ? `<div class="swap" role="radiogroup" aria-label="${FARE_WORD[P.c.transport]} options">${FARES[P.c.transport].map((x, i) => `<label><input type="radio" name="ride" value="${i}" ${fareOf().i === i ? 'checked' : ''}>${art(P.c.transport)}<span>${x[0]}<small>${x[3]}, ${durText(x[4])}</small></span><b>${rs(fareCost(i))}</b></label>`).join('')}${addPick}</div>` : ''}${P.open === k && (k === 'stay' || !roomy.matches) ? `<div class="swap" role="radiogroup" aria-label="Options">${Object.entries(DATA[k].opts).map(([v, x]) => `<label><input type="radio" name="${k}" value="${v}" ${P.c[k] === v ? 'checked' : ''}>${art(artOf(k, v))}<span>${x.n}<small>${perWay(x.d)}</small></span><b>${rs(cost(k, v))}</b></label>`).join('')}${roomy.matches ? '' : addPick}</div>` : ''}</div>${k === 'transport' ? added(P.c).map(a => `<div class="item">${art(KINDS[a.s.kind][1])}<div><span>${a.s.name}</span><span>${rs(a.s.p)}</span></div><div><span>${rideText(a)}</span><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button></div></div>`).join('') : ''}`; }).join('')}</div>
     <p class="kept"><button class="link" id="toChat">Back to chat</button> Saved in this browser.</p>
     <div class="sum">${sumHTML()}
       <button class="btn" id="review">Review and book</button>
@@ -656,15 +658,25 @@ function sumHTML() {
       <div class="${room < 0 ? 'over' : ''}"><div class="tot"><span>Total</span><span>${rs(t)}</span></div>${l === null ? '' : `<div class="bar"><i style="width:${Math.min(100, t / l * 100)}%"></i></div>`}
       <p>${l === null ? 'No upper limit set' : room < 0 ? `${rs(-room)} over your ${rs(l)} limit` : `${rs(room)} left from your ${rs(l)} limit`}</p></div>`;
 }
+// The link beside a booking. While the ways to travel are open, it leads on to the services for the chosen one, and back.
+function openLink(k, o) {
+  const on = P.open === k, rides = k === 'transport' && P.open === 'rides', to = on && k === 'transport' ? 'rides' : k;
+  const text = rides ? 'Compare all transport' : on ? (k === 'transport' ? `Compare ${FARE_WORD[P.c.transport].toLowerCase()} options` : 'Done') : DATA[k].act;
+  return `<button class="link" data-item="${k}" data-open="${to}" aria-expanded="${on || rides}" aria-label="${text}: ${o.n}">${text}</button>`;
+}
+const addPick = '<button class="btn add-pick" id="addPick">Add to itinerary</button>';
+function closePick() { const k = P.open === 'rides' ? 'transport' : P.open; P.open = null; render(); focusOn(`[data-item=${k}]`); }
 function wireSide() {
   wireDays();
   if ($('#undo')) $('#undo').onclick = () => { P.c = P.undo; P.undo = null; P.say = ''; redraw(); };
   if (P.filters) return wireFilters();
   $('#filters').onclick = () => showFilters(true);
   $('#toChat').onclick = () => { if (!left(false).length) extra = true; chat(); };
-  $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-open=${b.dataset.open}]`); });
-  if ($('#cmpDone')) $('#cmpDone').onclick = () => { const k = P.open; P.open = null; render(); focusOn(`[data-open=${k}]`); };
-  wireStays(); $$('.swap input,.cmp input:not([name=place])').forEach(i => i.onchange = () => { const { name, value } = i; choose({ [name]: value }); focusOn(`:is(.swap,.cmp) input[value=${value}]`); });
+  $$('[data-open]').forEach(b => b.onclick = () => { P.open = P.open === b.dataset.open ? null : b.dataset.open; render(); focusOn(`[data-item=${b.dataset.item}]`); });
+  if ($('#cmpDone')) $('#cmpDone').onclick = () => closePick;
+  if ($('#addPick')) $('#addPick').onclick = e => { e.preventDefault(); const k = P.open, n = k === 'rides' || k === 'transport' ? bookingName('transport') : k === 'food' ? pick(k).d : bookingName(k); closePick(); toast(`${n}: in your itinerary.`); };
+  $$('input[name=ride]').forEach(i => i.onchange = () => { P.adds.fare = { ...P.adds.fare, [P.c.transport]: +i.value }; P.say = ''; P.undo = null; render(); focusOn(`input[name=ride][value="${i.value}"]`); });
+  wireStays(); $$('.swap input:not([name=ride]),.cmp input:not([name=place],[name=ride])').forEach(i => i.onchange = () => { const { name, value } = i; choose({ [name]: value }); focusOn(`:is(.swap,.cmp) input[value=${value}]`); });
   $('#review').onclick = review;
   $('.ask').onsubmit = e => { e.preventDefault(); const v = $('.ask input').value.trim(); if (v) { ask(v); focusOn('.ask input'); } };
   $$('[data-drop]').forEach(b => b.onclick = () => { removeRide(b.dataset.drop); redraw(); toast('Removed from your itinerary.'); });
@@ -699,12 +711,13 @@ const roomy = matchMedia('(min-width:1101px)');
 roomy.addEventListener('change', () => { if (view === 'plan' && P.open) render(); });
 const CMP = { transport: () => 'Ways to get to Rishikesh', stay: () => 'Places to stay in Tapovan', activity: () => 'What to do that morning', food: () => 'Food and local travel' };
 function compareHTML(k) {
-  const now = cost(k, P.c[k]), l = limit(), all = Object.entries(DATA[k].opts);
   const gap = d => d === 0 ? 'Same price' : `${rs(Math.abs(d))} ${d < 0 ? 'less' : 'more'}`;
   if (k === 'stay') return staysHTML(gap);
-  const card = ([v, x]) => { const on = P.c[k] === v, over = l === null ? 0 : total({ ...P.c, [k]: v }) - l, why = v === 'train' ? `${rs(cost(k, 'flight') - cost(k, 'train'))} less than flying` : whyOf(k, x), d = k === 'food' ? '' : perWay(x.d);
+  if (k === 'rides') return faresHTML(gap);
+  const now = cost(k, P.c[k]), l = limit(), all = Object.entries(DATA[k].opts);
+  const card = ([v, x]) => { const on = P.c[k] === v, over = l === null ? 0 : total({ ...P.c, [k]: v }) - l, why = v === 'train' ? `${rs(cost(k, 'flight') - cost(k, 'train'))} less than flying` : whyOf(k, x), d = k === 'food' ? '' : k === 'transport' && fareOf(v).chosen ? `${fareOf(v).name}, ${durText(fareOf(v).mins)}` : perWay(x.d);
     return `<label class="cmp-card">${art(artOf(k, v), 'top')}<span class="cmp-in"><span class="cmp-n"><input type="radio" name="${k}" value="${v}" ${on ? 'checked' : ''}><b>${k === 'food' ? x.d : x.n}</b></span>${d ? `<span>${d}</span>` : ''}${why && why !== d ? `<span>${why[0].toUpperCase() + why.slice(1)}</span>` : ''}
-      <span class="cmp-p"><strong>${rs(cost(k, v))}</strong><span>${on ? 'In your plan' : gap(cost(k, v) - now)}</span></span>${over > 0 ? `<span class="cmp-over">Takes you ${rs(over)} over your limit</span>` : ''}</span></label>`; };
+      <span class="cmp-p"><strong>${rs(cost(k, v))}</strong><span>${on ? 'In your plan' : gap(cost(k, v) - now)}</span>${on ? addPick : ''}</span>${over > 0 ? `<span class="cmp-over">Takes you ${rs(over)} over your limit</span>` : ''}</span></label>`; };
   return `<section class="cmp" aria-labelledby="cmpH"><header><div><h2 id="cmpH">${CMP[k]()}</h2><p>Pick one and your total updates.</p></div><button class="link" id="cmpDone">Back to map</button></header>
     <div class="cmp-grid ${all.length === 4 ? 'four' : ''}" role="radiogroup" aria-labelledby="cmpH">${all.map(card).join('')}</div></section>`;
 }
@@ -878,7 +891,7 @@ function review() {
     <section class="rv-main"><header><h1>Want to change anything?</h1><p class="lead">Rishikesh, ${dateRange(n)}.${isGroup() ? ' Prices are per person.' : ''} ${['transport', 'stay', 'activity'].some(k => items().includes(k) && itemBooked(k)) || added(P.c).some(r => svcBooked(r, r.s)) ? 'The rest is booked when you confirm.' : 'Nothing is booked until you confirm.'}</p></header>
       <div class="rv-list" tabindex="0" role="region" aria-label="Your trip">
         ${V.plans ? `<section class="rv-plans" aria-label="Compare plans"><h2>Compare plans</h2><div class="opts">${Object.entries(all).map(([k, p]) => `<button class="opt" data-plan="${k}" aria-pressed="${isPlan(p)}">${art(n === 1 ? p.c.transport : p.c.stay, 'top')}<b>${p.n}</b><strong>${rs(total(p.c))}</strong><span>${p.d}</span></button>`).join('')}</div></section>` : ''}
-        <section>${row('transport')}<div class="rv-choice">${swaps('transport', V.transport ? 3 : 2)}${toggle('transport', 'Choose different transport', 'Show fewer')}</div></section>
+        <section>${row('transport', fareOf().chosen ? `${fareOf().name}, ${lower1(fareOf().what)}` : '')}<div class="rv-choice">${swaps('transport', V.transport ? 3 : 2)}${toggle('transport', 'Choose different transport', 'Show fewer')}</div></section>
         ${added(P.c).map(a => `<section><div class="rv-row">${art(KINDS[a.s.kind][1])}<div><b>${a.s.name}</b><span>${rideText(a)}, ${a.day.name} ${clock(a.s.dep)}${svcBooked(a, a.s) ? '. Booked' : ''}</span></div><button class="link" data-drop="${a.key}" aria-label="Remove ${a.s.name}">Remove</button><strong>${rs(a.s.p)}</strong></div></section>`).join('')}
         ${nights() ? `<section>${row('stay', `${nights()} ${nights() === 1 ? 'night' : 'nights'}, ${n} days`)}<div class="rv-choice">${swaps('stay')}</div></section>` : ''}
         ${dayPlan(snap()).map(day).join('')}
