@@ -2,7 +2,7 @@
 /* ---------- Prototype stages ----------
    A bar for people viewing the prototype, not a part of Myra. It jumps to any of the six stages.
    It keeps the trip in progress, and fills in any missing answers with a sample trip. */
-const STAGES = [['Ask', 'say the whole trip in one sentence'], ['Refine', 'tap an answer, or skip ahead'], ['Compare', 'see the details, pick another'], ['See', 'your choices on one map'], ['Confirm', 'check it all before booking'], ['Travel', 'change plans over WhatsApp']];
+const STAGES = [['Ask', 'say the whole trip in one sentence'], ['Refine', 'tap an answer, or skip ahead'], ['See', 'your choices on one map'], ['Compare', 'see the details, pick another'], ['Confirm', 'check it all before booking'], ['Travel', 'change plans over WhatsApp']];
 const SAMPLE = [['place', 'Rishikesh'], ['who', 'solo'], ['size', '2 to 5'], ['type', 'friends'], ['budget', { max: 15000 }], ['days', 3]];
 
 if (!PANE) {
@@ -16,7 +16,7 @@ if (!PANE) {
     if (bar.parentNode !== host) host.append(bar);
     if (!bar.matches(':popover-open')) { bar.showPopover(); if (had) had.focus({ preventScroll: true }); }
   };
-  const stageNow = () => phoneOpen() ? 6 : pair || !dlg.open ? 0 : { start: 1, chat: 2, gate: 2, working: 2, plan: P.open ? 3 : 4, day: 4, place: 4, review: 5, finish: 5 }[view] || 0;
+  const stageNow = () => phoneOpen() ? 6 : pair || !dlg.open ? 0 : { start: 1, chat: 2, gate: 2, working: 2, plan: P.open ? 4 : 3, day: 3, place: 3, review: 5, finish: 5 }[view] || 0;
   const mark = () => {
     settle(); const n = stageNow();
     $$('button', bar).forEach(b => +b.dataset.stage === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
@@ -47,8 +47,8 @@ if (!PANE) {
     }
     readyPlan();
     P.filters = false; P.plus = null; P.info = false; P.open = null;
-    if (n === 3) { P.open = nights() ? 'stay' : 'transport'; P.info = true; render(); }
-    if (n === 4) render();
+    if (n === 4) { P.open = nights() ? 'stay' : 'transport'; P.info = true; render(); }
+    if (n === 3) render();
     if (n === 5) review();
     if (n === 6) { if (view !== 'finish') booked(); openPhone(); }
   }
