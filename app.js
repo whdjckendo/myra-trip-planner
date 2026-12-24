@@ -874,16 +874,24 @@ function drawArrows() {
     }
   });
 }
-// Moves labels up or down by the smallest amount that stops them covering each other or a stop.
+// Moves labels up or down by the smallest amount that stops them covering each other, a stop or a day heading.
+// Where up and down is full, the label takes the nearest free spot to the side.
 function spaceTags(s) {
-  const top = $('.map').getBoundingClientRect().top + 4, floor = $('.days').getBoundingClientRect().top - 2, taken = $$('.canvas .pin, .canvas .daymark').map(p => p.getBoundingClientRect());
-  const tags = $$('.tag'); tags.forEach(t => { t.style.translate = ''; });
-  const clear = (b, dy) => b.top + dy >= top && b.bottom + dy <= floor && taken.every(o => b.right < o.left || b.left > o.right || b.bottom + dy < o.top || b.top + dy > o.bottom);
+  const map = $('.map').getBoundingClientRect(), top = map.top + 4, floor = $('.days').getBoundingClientRect().top - 2, taken = $$('.canvas .pin, .maptype').map(p => p.getBoundingClientRect());
+  // Day headings settle first, so the labels keep off them.
+  const tags = [...$$('.canvas .daymark'), ...$$('.tag')]; tags.forEach(t => { t.style.translate = ''; });
+  const clear = (b, dy, dx = 0) => b.top + dy >= top && b.bottom + dy <= floor && (!dx || b.left + dx > map.left + 4 && b.right + dx < map.right - 4) && taken.every(o => b.right + dx < o.left || b.left + dx > o.right || b.bottom + dy < o.top || b.top + dy > o.bottom);
   tags.forEach(t => {
     const b = t.getBoundingClientRect(), tries = [0]; for (let i = 3; i <= 60; i += 3) tries.push(i, -i);
-    const dy = tries.find(d => clear(b, d)) || 0;
-    if (dy) t.style.translate = `0 ${dy / s}px`;
-    taken.push({ left: b.left, right: b.right, top: b.top + dy, bottom: b.bottom + dy });
+    // A heading near the top edge stays by its stop unless something is in its way.
+    const stay = t.matches('.daymark') && taken.every(o => b.right < o.left || b.left > o.right || b.bottom < o.top || b.top > o.bottom);
+    let dx = 0, dy = stay ? 0 : tries.find(d => clear(b, d));
+    if (dy === undefined) {
+      const spots = []; for (let x = -200; x <= 200; x += 5) tries.forEach(y => spots.push([x, y]));
+      [dx, dy] = spots.sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).find(p => clear(b, p[1], p[0])) || [0, 0];
+    }
+    if (dx || dy) t.style.translate = `${dx / s}px ${dy / s}px`;
+    taken.push({ left: b.left + dx, right: b.right + dx, top: b.top + dy, bottom: b.bottom + dy });
   });
 }
 function fitMap() {
