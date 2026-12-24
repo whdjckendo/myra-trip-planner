@@ -81,30 +81,33 @@ function bookingName(k, o = pick(k)) {
 }
 function removeRide(key) { delete P.adds[key]; save(); }
 
-/* ---------- The place screen ---------- */
-const X = { day: null, j: 0, kind: null, sat: false };
+/* ---------- A stop's details, in the panel to the right of the day map ---------- */
+// X is where the traveller is: the day, the stop, which options are showing and which one is opened up.
+const X = { day: null, j: 0, kind: null, more: null, sat: false };
 const CALL = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 3.500l3 .5 1.500 4-2 1.700a13 13 0 0 0 5.300 5.300l1.700-2 4 1.500.5 3c0 1.700-1.300 3-3 3C10 20.500 3.500 14 3.500 6.500c0-1.700 1.300-3 3-3z"/></svg>';
 const TICK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
 const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
-function openPlace(k, j, kind = null) {
-  const D = dayPlan(snap()), at = D.findIndex(d => d.k === k), d = D[at], s = d && d.stops[j];
-  if (!s) return render();
-  const id = placeOf(s[0]), info = id === 'lunch' && eatAt().info ? [0, 0, ...eatAt().info] : PLACE[id], spot = spotAt(id, d, j), r = spot ? null : rideAt(k, j);
-  Object.assign(X, { day: k, j, kind }); view = 'place';
-  show(`<div class="place"><section class="map near ${X.sat ? 'sat' : ''}" aria-label="Map around ${placeName(id)}">${canvasHTML(D, [[placeName(id), s[2][0], s[2][1] + 21, 'm', id === 'lunch' && snap(), id]])}
-      <div class="maptype" role="group" aria-label="Map type"><button aria-pressed="${!X.sat}" data-sat="">Simplified</button><button aria-pressed="${X.sat}" data-sat="1">Satellite</button></div>
-      <div class="days">${dayHTML(d, at, j)}</div></section>
-    <section class="pl-main"><header><h1 tabindex="-1">${placeName(id)}</h1>${id === 'lunch' ? stars(eatAt().rate) : ''}<p>Based on Google reviews of travellers (sample)</p></header>
-      <div class="pl-about">${id === 'lunch' && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(placeArt(id))}<dl>${info.slice(2).map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl></div>
-      ${spot ? spotHTML(spot) : ''}${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section></div>`);
-  $('.place').prepend($('.pl-main'));
-  $('.canvas').dataset.at = s[2];
-  $('.canvas').insertAdjacentHTML('beforeend', `<b class="daymark" style="left:${s[2][0]}px;top:${s[2][1] - 18}px">Day ${at + 1}</b>`);
-  fitMap(); wireDays();
-  wireSat(); wireMap(); if (spot) wireSpot(spot);
-  if (r) paintOpts(r);
+const openPlace = (k, j, kind = null, more = null) => { X.more = more; openDay(k, null, j, kind); };
+// Draws the same stop again after something in it changed.
+const samePlace = () => openPlace(X.day, X.j, X.kind, X.more);
+const lunchStop = () => { for (const d of dayPlan(snap())) { const j = d.stops.findIndex(s => placeOf(s[0]) === 'lunch'); if (j > -1) return [d, j]; } return null; };
+// 'food' shows places to eat near a stop that is not a restaurant itself. Choosing one replaces lunch.
+function spotFor(d, j) {
+  const own = spotAt(placeOf(d.stops[j][0]), d, j), at = !own && X.kind === 'food' && lunchStop();
+  return own || (at ? spotAt('lunch', ...at) : null);
 }
+function placeHTML(d, j) {
+  const id = placeOf(d.stops[j][0]), info = id === 'lunch' && eatAt().info ? [0, 0, ...eatAt().info] : PLACE[id], spot = spotFor(d, j), r = spot ? null : rideAt(d.k, j);
+  return `<section class="pl-main"><header><h1 tabindex="-1">${placeName(id)}</h1>${id === 'lunch' ? stars(eatAt().rate) : ''}<p>Based on Google reviews of travellers (sample)</p></header>
+      <div class="pl-about">${id === 'lunch' && snap() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(placeArt(id))}<dl>${info.slice(2).map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl></div>
+      ${spot ? spotHTML(spot, id === 'lunch') : ''}${r ? `<section class="pl-other" aria-labelledby="otherH"><h2 id="otherH">Other options</h2><p>${rideText(r)}, ${r.day.name} ${r.day.date}</p><div class="pl-opts" id="opts"></div></section>` : ''}</section>`;
+}
+function wirePlace(d, j) {
+  const spot = spotFor(d, j), r = spot ? null : rideAt(d.k, j);
+  if (spot) wireSpot(spot); if (r) paintOpts(r);
+}
+const satHTML = () => `<div class="maptype" role="group" aria-label="Map type"><button aria-pressed="${!X.sat}" data-sat="">Simplified</button><button aria-pressed="${X.sat}" data-sat="1">Satellite</button></div>`;
 function wireSat() {
   $$('[data-sat]').forEach(b => b.onclick = () => { X.sat = !!b.dataset.sat; $('.map').classList.toggle('sat', X.sat); $$('[data-sat]').forEach(x => x.setAttribute('aria-pressed', !!x.dataset.sat === X.sat)); });
 }
@@ -117,13 +120,14 @@ function paintOpts(r) {
   box.innerHTML = `<div class="kinds" role="group" aria-label="Ways to travel">${Object.entries(KINDS).map(([k, v]) => `<button class="kind" data-kind="${k}" aria-pressed="${X.kind === k}"><span>${art(v[1])}${has && has.kind === k ? `<i class="tick">${TICK}</i>` : ''}</span><b>${v[0]}</b></button>`).join('')}</div>
     <div class="found" aria-live="polite">${X.kind === 'cab' ? `<div class="oops">${deadEnd('drawn')}
         <p>Oops! Could not find cab options. Look for <button class="link" data-kind="bus">bus instead</button>?</p></div>`
-      : X.kind ? services(X.kind, r).map(s => { const on = has && has.kind === s.kind && has.i === s.i;
-        return `<div class="svc ${on ? 'on' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}"><b>${s.name} ${stars(s.rate)}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
-  $$('[data-kind]', box).forEach(b => b.onclick = () => { X.kind = b.dataset.kind; paintOpts(r); focusOn(`.kind[data-kind=${X.kind}]`); });
-  $$('[data-go]', box).forEach(b => b.onclick = () => openService(r, services(X.kind, r)[b.dataset.go]));
+      : X.kind ? services(X.kind, r).map(s => { const on = has && has.kind === s.kind && has.i === s.i, open = X.more === s.i;
+        return `<div class="svc ${on ? 'on' : ''} ${open ? 'open' : ''}" data-i="${s.i}"><button class="svc-go" data-go="${s.i}" aria-expanded="${open}"><b>${s.name} ${stars(s.rate)}</b><span>${isDown(r, s) && !on ? 'Unavailable' : `${s.kind === 'bus' ? `${clock(s.dep)}, ` : ''}${rs(s.p)} ${s.per}`}</span></button><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button>${open ? moreHTML(r, s) : ''}${on ? tick(`Added. Remove ${s.name} from your itinerary`, 'data-remove') : ''}</div>`; }).join('') : ''}</div>`;
+  $$('[data-kind]', box).forEach(b => b.onclick = () => { X.kind = b.dataset.kind; X.more = null; paintOpts(r); focusOn(`.kind[data-kind=${X.kind}]`); if (X.kind) reveal($('.found')); });
+  $$('[data-go]', box).forEach(b => b.onclick = () => { toggleMore(+b.dataset.go); paintOpts(r); showMore(+b.dataset.go); });
   wireCalls(box);
+  if (X.more !== null && $('.more', box)) wireMore($('.more', box), r, services(X.kind, r).find(s => s.i === X.more));
   const off = $('[data-remove]', box);
-  if (off) off.onclick = () => { const i = has.i; removeRide(r.key); openPlace(X.day, X.j, X.kind); focusOn(`.svc[data-i="${i}"] .svc-go`); toast('Removed from your itinerary.'); };
+  if (off) off.onclick = () => { const i = has.i; removeRide(r.key); samePlace(); focusOn(`.svc[data-i="${i}"] .svc-go`); toast('Removed from your itinerary.'); };
 }
 // Calls are shown but not placed, because the services are made up.
 function wireCalls(root) {
@@ -135,53 +139,36 @@ function wireCalls(root) {
   });
 }
 
-/* ---------- The service's own page, outside Myra ---------- */
-let shown = null, after = null;
+/* ---------- One service opened up, inside its own card ---------- */
 // Ganga Valley Bus stands in for a service that has run out. That shows once someone tries to add it.
 const FULL = 'Ganga Valley Bus', down = new Set();
 const isDown = (r, s) => down.has(`${r.key} ${s.name}`);
-const page = $('#service'), home = $('main'), navs = $$('.site-header nav .nav-link'), navFirst = navs[0];
-function openService(r, s) {
-  shown = { r, s }; dlg.close(); paintService();
-  if (!PANE) history.pushState({ service: true }, ''); scrollTo(0, 0); $('h1', page).focus({ preventScroll: true });
-}
-function paintService() {
-  const { r, s } = shown, bus = s.kind === 'bus', has = P.adds[r.key], on = has && has.kind === s.kind && has.i === s.i, share = cabShare(r);
-  home.hidden = true; page.hidden = false;
-  navs.forEach(n => { const cur = n.textContent === (bus ? 'Buses' : 'More'); n.classList.toggle('current', cur); cur ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
-  const own = s.kind === 'raft' || s.kind === 'eat', facts = own ? s.facts : bus ? [['Pick-up point', `Main gate, ${placeName(r.from)}. Be there 10 minutes early.`], ['Drop-off point', placeName(r.to)], ['Luggage', 'One bag and one backpack included'], ['Cancellation', 'Free until 2 hours before departure']]
+const toggleMore = i => { X.more = X.more === i ? null : i; };
+const reveal = el => { if (el) el.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); };
+function showMore(i) { focusOn(`.svc[data-i="${i}"] .svc-go`); if (X.more !== null) reveal($(`.svc[data-i="${i}"]`)); }
+function moreHTML(r, s) {
+  const bus = s.kind === 'bus', has = P.adds[r.key], on = has && has.kind === s.kind && has.i === s.i, share = cabShare(r), own = s.kind === 'raft' || s.kind === 'eat';
+  const facts = own ? s.facts : bus ? [['Pick-up point', `Main gate, ${placeName(r.from)}. Be there 10 minutes early.`], ['Drop-off point', placeName(r.to)], ['Luggage', 'One bag and one backpack included'], ['Cancellation', 'Free until 2 hours before departure']]
     : [['Pick-up point', `Near ${placeName(r.from)}`], ['Return', 'Same place, by 8:00 pm'], ['What to bring', s.i === 2 ? 'Any photo ID' : 'Driving licence and a photo ID'], ['Included', s.i === 2 ? 'Helmet and lock' : 'Two helmets. Fuel is extra.']];
-  page.innerHTML = `<div class="sv-top"><div class="wrap"><button class="link" id="svBack"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>Back to Myra</button><h1 tabindex="-1">${s.name}</h1><p>${own ? s.under : rideText(r)}, ${r.day.name} ${r.day.date}</p></div></div>
-    <div class="wrap sv"><div class="sv-main">
-      <section class="sv-card sv-head">${s.kind === 'eat' && !s.i && cafe() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(own ? s.art : bus ? 'bus' : 'scooter')}<div><h2>${s.what}</h2><p>${stars(s.rate)} Sample rating</p>
-        ${own ? s.when : bus ? `<ol class="sv-time"><li><b>${clock(s.dep)}</b>${placeName(r.from)}</li><li class="dur">${s.ride} min</li><li><b>${clock(s.arr)}</b>${placeName(r.to)}</li></ol>` : `<ol class="sv-time"><li><b>${clock(s.dep)}</b>Pick up near ${placeName(r.from)}</li><li class="dur">1 day</li><li><b>8:00 pm</b>Return</li></ol>`}</div></section>
-      <section class="sv-card"><h2>Good to know</h2><dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl></section></div>
-    <aside class="sv-card sv-buy">${!on && isDown(r, s) ? `<div class="oops" role="alert">${deadEnd('drawnOut')}<p tabindex="-1">Sorry, the service is unavailable.</p></div>
-      <button class="btn" id="svMore">See more options on Myra</button>` : s.kind === 'eat' ? eatBuy(r, s) : `<p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${on ? 'This is in your itinerary.' : s.kind === 'raft' ? `Replaces the ${rs(has ? rafter().p : DATA.activity.opts.raft.p)} rafting in your plan.` : has ? 'This replaces the service you added for this ride.' : share ? `Replaces the ${rs(share)} cab in your plan.` : 'Added to your trip total.'}</p>
-      <button class="btn" id="svAdd">${on ? 'Remove from itinerary' : 'Add to itinerary'}</button><button class="btn quiet" id="svMore">See more options on Myra</button>
-      <button class="call" data-call="${s.name}">${CALL}<span>Call</span></button>`}</aside></div>`;
-  const leave = what => () => { after = what; PANE ? dispatchEvent(new PopStateEvent('popstate')) : history.back(); };
-  $('#svBack').onclick = $('#svMore').onclick = leave('more');
-  if (s.kind === 'eat') wireTable(page);
-  if ($('#svAdd')) $('#svAdd').onclick = !on && s.name === FULL ? () => { down.add(`${r.key} ${s.name}`); paintService(); $('.oops p', page).focus({ preventScroll: true }); } : leave(on ? 'remove' : 'add');
-  wireCalls(page);
+  const time = own ? s.when : bus ? `<ol class="sv-time"><li><b>${clock(s.dep)}</b>${placeName(r.from)}</li><li class="dur">${s.ride} min</li><li><b>${clock(s.arr)}</b>${placeName(r.to)}</li></ol>` : `<ol class="sv-time"><li><b>${clock(s.dep)}</b>Pick up</li><li class="dur">1 day</li><li><b>8:00 pm</b>Return</li></ol>`;
+  const note = on ? 'This is in your itinerary.' : s.kind === 'raft' ? `Replaces the ${rs(has ? rafter().p : DATA.activity.opts.raft.p)} rafting in your plan.` : has ? 'This replaces the service you added for this ride.' : share ? `Replaces the ${rs(share)} cab in your plan.` : 'Adds to your trip total.';
+  return `<div class="more">${own ? '' : `<div class="more-top">${art(bus ? 'bus' : "scooter")}<b>${s.what}</b></div>`}${time}
+    <h3>Good to know</h3><dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl>
+    <div class="buy">${!on && isDown(r, s) ? `<div class="oops" role="alert">${deadEnd('drawnOut')}<p tabindex="-1">Sorry, the service is unavailable.</p></div>`
+      : s.kind === 'eat' ? `<p>You pay at the table. This replaces lunch at ${eatAt().name}.</p>${fields(r)}<button class="btn" data-book>Book a table</button>`
+      : `<p class="price"><b>${rs(s.p)}</b> ${s.per}</p><p>${note}</p><button class="btn ${on ? 'quiet' : ''}" data-add>${on ? 'Remove from itinerary' : 'Add to itinerary'}</button>`}</div></div>`;
 }
-// Leaving the page, by a button or the browser's Back, returns to where the traveller was in Myra.
-addEventListener('popstate', () => {
-  if (!shown) return;
-  const { r, s } = shown, what = after; shown = after = null;
-  page.hidden = true; page.innerHTML = ''; home.hidden = false;
-  navs.forEach(n => { n.classList.toggle('current', n === navFirst); n === navFirst ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
-  if (what === 'home') return;
-  if (what === 'add') { P.adds[r.key] = { kind: s.kind, i: s.i }; if (s.kind === 'eat') P.adds.table = { ...T }; save(); }
-  if (what === 'remove') removeRide(r.key);
-  dlg.showModal(); openPlace(X.day, X.j, X.kind);
-  if (s.kind === 'eat' && what === 'add') return tableBooked();
-  focusOn(`.svc[data-i="${s.i}"] .svc-go`);
-  if (what === 'remove') toast('Removed from your itinerary.');
-  if (what === 'add') { const card = $(`.svc[data-i="${s.i}"]`); card.scrollIntoView({ block: 'nearest' }); setTimeout(() => cheer(card), 260); toast(`${s.name} is in your itinerary.`); }
-});
-navFirst.addEventListener('click', () => { if (shown) { after = 'home'; history.back(); } });
+function wireMore(box, r, s) {
+  const has = P.adds[r.key], on = has && has.kind === s.kind && has.i === s.i, add = $('[data-add]', box), book = $('[data-book]', box);
+  if (book) { const t = wireTable(box); book.onclick = () => { P.adds.lunch = { kind: 'eat', i: s.i }; bookTable(t); }; }
+  if (!add) return;
+  add.onclick = () => {
+    if (on) { removeRide(r.key); X.more = null; samePlace(); focusOn(`.svc[data-i="${s.i}"] .svc-go`); return toast('Removed from your itinerary.'); }
+    if (s.name === FULL) { down.add(`${r.key} ${s.name}`); samePlace(); const p = $('.more .oops p'); p.focus({ preventScroll: true }); return reveal(p.parentNode); }
+    P.adds[r.key] = { kind: s.kind, i: s.i }; X.more = null; samePlace(); focusOn(`.svc[data-i="${s.i}"] .svc-go`);
+    const card = $(`.svc[data-i="${s.i}"]`); card.scrollIntoView({ block: 'nearest' }); setTimeout(() => cheer(card), 260); toast(`${s.name} is in your itinerary.`);
+  };
+}
 
 // The card lights up while small ribbons and sparkles pop out of it.
 function cheer(card) {

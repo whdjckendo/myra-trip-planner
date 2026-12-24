@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- Rafting services and places to eat, plus the map that opens to full size ----------
+/* ---------- Rafting services and places to eat ----------
    Names, prices, ratings and opening hours are all sample data. */
 const RAFTS = [
   { name: 'Himgiri Rafting', art: 'raft-yellow', rate: 4.5, p: 1200, what: 'Shared raft, 8 seats', plus: ['16 km, back to Rishikesh', 'Good for a first time'], extra: 'Dry bag for your phone' },
@@ -24,8 +24,6 @@ const folk = n => `${n} ${n === 1 ? 'person' : 'people'}`;
 // What was booked for a stop, shown under it in the day list.
 const noteOf = label => /^Rafting/.test(label) ? (rafter() ? rafter().name : '') : /^Lunch/.test(label) && table() ? `Table for ${table().n}` : '';
 
-// The booking being filled in: minutes after the planned lunch time, and how many people.
-let T = { late: 0, n: 1 };
 const partySize = () => !isGroup() ? 1 : A.type === 'partner' ? 2 : ({ '2 to 5': 4, '5 to 10': 6, 'more than 10': 12 }[A.size] || 2);
 
 function spotAt(id, d, j) {
@@ -41,80 +39,53 @@ function options(r) {
     when: `<p class="sv-dish">${s.dish}</p>`, facts: [['Open', s.open], ['Seating', s.seat], ['Price', `About ${rs(s.two)} for two`], ['Cancellation', 'Free until 1 hour before']] })).filter(s => s.i !== eatAt().i);
 }
 
-function spotHTML(r) {
+// `here` is true on the restaurant's own stop, which also has the booking box.
+function spotHTML(r, here) {
   const raft = r.key === 'raft', has = P.adds.raft;
-  const card = s => { const on = raft && has && has.i === s.i;
-    return `<article class="svc spot ${on ? 'on' : ''}" data-i="${s.i}">${s.kind === 'eat' && !s.i && cafe() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(s.art)}
+  const card = s => { const on = raft && has && has.i === s.i, open = X.more === s.i;
+    return `<article class="svc spot ${on ? 'on' : ''} ${open ? 'open' : ''}" data-i="${s.i}">${s.kind === 'eat' && !s.i && cafe() ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(s.art)}
       <div class="spot-in"><h3>${s.name}</h3>${stars(s.rate)}<p>${s.what}</p>
         <ul>${(raft ? s.plus : [s.seat, `Open ${s.open}`]).map(x => `<li>${x}</li>`).join('')}</ul>
         <p class="price"><b>${rs(raft ? s.p : s.two)}</b> ${raft ? s.per : 'for two'}</p></div>
-      <div class="spot-acts"><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button><button class="btn svc-go" data-spot="${s.i}" aria-label="${raft ? (on ? 'See details of' : 'Choose') : 'Book a table at'} ${s.name}">${raft ? (on ? 'See details' : 'Choose') : 'Book a table'}</button></div>
+      <div class="spot-acts"><button class="call" data-call="${s.name}" aria-label="Call ${s.name}">${CALL}<span>Call</span></button><button class="btn svc-go ${open ? 'quiet' : ''}" data-spot="${s.i}" aria-expanded="${open}" aria-label="${open ? 'Hide details of' : raft ? (on ? 'See details of' : 'Choose') : 'Book a table at'} ${s.name}">${open ? 'Hide details' : raft ? (on ? 'See details' : 'Choose') : 'Book a table'}</button></div>${open ? moreHTML(r, s) : ''}
       ${on ? `<button class="tick" data-unraft aria-label="Added. Remove ${s.name} from your itinerary" title="Added. Remove ${s.name} from your itinerary">${TICK}</button>` : ''}</article>`; };
-  if (!raft) T = { late: 0, n: partySize() };
-  return `${raft ? '' : bookHTML(r)}<section class="pl-other spots" aria-labelledby="otherH"><h2 id="otherH">${raft ? 'Other rafting services' : 'Other cafes and restaurants'}</h2>
-    <p>${raft ? `From Shivpuri, ${r.day.name} ${r.day.date}. ${has ? `You’ve chosen ${rafter().name}.` : `Your plan has ${rs(DATA.activity.opts.raft.p)} for rafting.`}` : 'Close to the same stretch of river. You pay at the table, so your trip total stays the same.'}</p>
+  return `${here ? bookHTML(r) : ''}<section class="pl-other spots" aria-labelledby="otherH"><h2 id="otherH">${raft ? 'Other rafting services' : here ? 'Other cafes and restaurants' : 'Cafes and restaurants nearby'}</h2>
+    <p>${raft ? `From Shivpuri, ${r.day.name} ${r.day.date}. ${has ? `You’ve chosen ${rafter().name}.` : `Your plan has ${rs(DATA.activity.opts.raft.p)} for rafting.`}` : here ? 'Close to the same stretch of river. You pay at the table, so your trip total stays the same.' : `Choosing one replaces lunch at ${eatAt().name}. You pay at the table.`}</p>
     <div class="spot-row">${options(r).map(card).join('')}</div></section>`;
 }
-const fields = r => `<div class="tb-f"><span id="tbT">Time</span><div class="tb-times" role="group" aria-labelledby="tbT">${[0, 15, 30].map(m => `<button data-late="${m}" aria-pressed="${T.late === m}">${clock(r.at + m)}</button>`).join('')}</div></div>
-  <div class="tb-f"><span>People</span><div class="tb-n" role="group" aria-label="People"><button data-n="-1" aria-label="One less">&minus;</button><output aria-live="polite">${T.n}</output><button data-n="1" aria-label="One more">+</button></div></div>`;
+const fields = r => `<div class="tb-f"><span id="tbT">Time</span><div class="tb-times" role="group" aria-labelledby="tbT">${[0, 15, 30].map(m => `<button data-late="${m}" aria-pressed="${!m}">${clock(r.at + m)}</button>`).join('')}</div></div>
+  <div class="tb-f"><span>People</span><div class="tb-n" role="group" aria-label="People"><button data-n="-1" aria-label="One less">&minus;</button><output aria-live="polite">${partySize()}</output><button data-n="1" aria-label="One more">+</button></div></div>`;
 function bookHTML(r) {
   const t = table(), n = eatAt().name, call = `<button class="call" data-call="${n}" aria-label="Call ${n}">${CALL}<span>Call</span></button>`;
   return `<section class="table ${t ? 'done' : ''}" aria-label="Book a table at ${n}">${t
     ? `<i class="tick">${TICK}</i><p tabindex="-1"><b>Table for ${folk(t.n)} at ${clock(r.at + t.late)}</b><span>This is a demo, so nothing was sent to ${n}.</span></p><div class="tb-acts">${call}<button class="btn quiet" id="untable">Cancel booking</button></div>`
     : `${fields(r)}<div class="tb-acts">${call}<button class="btn" id="bookTable">Book a table</button></div>`}</section>`;
 }
+// Returns the booking being filled in: minutes after the planned lunch time, and how many people.
 function wireTable(root) {
+  const T = { late: 0, n: partySize() };
   const paint = () => { $$('[data-late]', root).forEach(b => b.setAttribute('aria-pressed', +b.dataset.late === T.late)); $('output', root).textContent = T.n; $$('[data-n]', root).forEach(b => b.disabled = T.n + +b.dataset.n < 1 || T.n + +b.dataset.n > 12); };
   $$('[data-late]', root).forEach(b => b.onclick = () => { T.late = +b.dataset.late; paint(); });
   $$('[data-n]', root).forEach(b => b.onclick = () => { T.n += +b.dataset.n; paint(); });
   if ($('output', root)) paint();
+  return T;
 }
 function wireSpot(r) {
   const main = $('.pl-main');
-  $$('[data-spot]', main).forEach(b => b.onclick = () => openService(r, options(r).find(s => s.i === +b.dataset.spot)));
-  wireCalls(main); wireTable(main);
-  if ($('[data-unraft]')) $('[data-unraft]').onclick = () => { const { i } = P.adds.raft; removeRide('raft'); openPlace(X.day, X.j); focusOn(`.svc[data-i="${i}"] .svc-go`); toast('Removed from your itinerary.'); };
-  if ($('#bookTable')) $('#bookTable').onclick = () => { P.adds.table = { ...T }; save(); openPlace(X.day, X.j); tableBooked(); };
-  if ($('#untable')) $('#untable').onclick = () => { delete P.adds.table; save(); openPlace(X.day, X.j); focusOn('#bookTable'); toast('Booking cancelled.'); };
+  $$('[data-spot]', main).forEach(b => b.onclick = () => { toggleMore(+b.dataset.spot); samePlace(); showMore(+b.dataset.spot); });
+  wireCalls(main);
+  const box = $('.table', main), T = box && wireTable(box);
+  if ($('.more', main)) wireMore($('.more', main), r, options(r).find(s => s.i === X.more));
+  if ($('[data-unraft]')) $('[data-unraft]').onclick = () => { const { i } = P.adds.raft; removeRide('raft'); samePlace(); focusOn(`.svc[data-i="${i}"] .svc-go`); toast('Removed from your itinerary.'); };
+  if ($('#bookTable')) $('#bookTable').onclick = () => bookTable(T);
+  if ($('#untable')) $('#untable').onclick = () => { delete P.adds.table; samePlace(); focusOn('#bookTable'); toast('Booking cancelled.'); };
 }
-function tableBooked() {
+// Ends on the restaurant's own stop, wherever the booking was made.
+function bookTable(T) {
+  P.adds.table = { ...T }; const [d, j] = lunchStop(); openPlace(d.k, j); reveal($('.table'));
   const box = $('.table'); focusOn('.table p'); setTimeout(() => cheer(box), 200);
   toast(`Table booked at ${eatAt().name}.`);
 }
-// The price and booking box on a restaurant's own page.
-function eatBuy(r, s) {
-  T = { late: 0, n: partySize() };
-  return `<p class="price"><b>${rs(s.two)}</b> for two</p><p>You pay at the table. This replaces lunch at ${eatAt().name}.</p>${fields(r)}
-    <button class="btn" id="svAdd">Book a table</button><button class="btn quiet" id="svMore">See more options on Myra</button>
-    <button class="call" data-call="${s.name}">${CALL}<span>Call</span></button>`;
-}
-
-/* ---------- Clicking the small map opens the whole trip map across the pop-up ---------- */
-let small = null;
-const mapOpen = () => !!$('.place.big');
-const ICON = { grow: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', shrink: '<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>' };
-const sizeBtn = open => `<button class="mapsize" aria-label="${open ? 'Make map smaller' : 'Expand map'}" title="${open ? 'Make map smaller' : 'Expand map'}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${ICON[open ? 'shrink' : 'grow']}</svg></button>`;
-function wireMap() {
-  small = null; $('.near').insertAdjacentHTML('beforeend', sizeBtn(false));
-  $('.near .mapsize').onclick = $('.near .mapbox').onclick = growMap;
-}
-const wipe = from => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('.map').animate([{ clipPath: `inset(0 0 0 ${from}px round 12px)` }, { clipPath: 'inset(0 0 0 0 round 12px)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
-function growMap() {
-  const was = $('.near'), w = was.clientWidth, full = document.createElement('section');
-  small = was; full.className = `map ${X.sat ? 'sat' : ''}`; full.setAttribute('aria-label', 'Map of the whole trip');
-  full.innerHTML = mapHTML(snap()); full.append($('.maptype', was)); full.insertAdjacentHTML('beforeend', sizeBtn(true));
-  was.replaceWith(full); $('.place').classList.add('big');
-  $$(`.tag[data-stop="${X.day} ${X.j}"]`).forEach(b => b.setAttribute('aria-current', 'true'));
-  fitMap(); wireDays(); wireSat(); $('.mapsize').onclick = closeMap; focusOn('.mapsize');
-  if (matchMedia('(min-width:1001px)').matches) wipe(full.clientWidth - w);
-}
-function closeMap() {
-  const full = $('.map'); small.append($('.maptype', full)); small.classList.toggle('sat', X.sat);
-  full.replaceWith(small); $('.place').classList.remove('big'); fitMap(); focusOn('.mapsize');
-}
-// Escape makes the map small again before it closes Myra.
-dlg.addEventListener('keydown', e => { if (e.key === 'Escape' && mapOpen()) { e.preventDefault(); e.stopPropagation(); closeMap(); } }, true);
-
 /* ---------- Ratings as stars. The number is read out, and shown beside them ---------- */
 const STAR = '<svg viewBox="0 0 90 18" aria-hidden="true">' + [0, 18, 36, 54, 72].map(x => `<path transform="translate(${x})" d="M9 1.600l2.300 4.800 5.200.7-3.800 3.600.9 5.200L9 13.400l-4.600 2.500.9-5.200L1.500 7.100l5.200-.7z"/>`).join('') + '</svg>';
 const stars = n => `<span class="stars" role="img" aria-label="Rated ${n} out of 5"><span class="st-row">${STAR}<span class="st-on" style="width:${n * 20}%">${STAR}</span></span><span class="st-n">${n}</span></span>`;

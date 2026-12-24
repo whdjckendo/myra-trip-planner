@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- One day up close: its card in the right pane, and a stack of cards under each stop on the map ----------
+/* ---------- One day up close: its card on the left, and a stack of cards under each stop on the map ----------
    The front card is what is planned. The ones behind it are the other options there. All sample data. */
 const ALSO = {
   parmarth: [['diya', 'Float a flower lamp'], ['none', 'Tea by the river']],
@@ -26,43 +26,54 @@ function deckOf(d, j) {
     const low = k => Math.min(...services(k, r).map(x => x.p)), to = r.from === id ? `to ${placeName(r.to)}` : 'to get here';
     return [first, ...[['bus', 'bus', 'Bus'], ['rent', 'scooter', 'Scooter']].map(([k, a, n]) => ({ art: a, title: `${n} ${to}`, sub: `From ${rs(low(k))}`, go: () => openPlace(d.k, j, k) }))];
   }
-  return [first, ...(ALSO[id] || []).map(([a, t]) => ({ art: a, title: t, sub: 'Also here', go: open }))];
+  // Cards about food lead to places to eat, never to buses and cabs.
+  return [first, ...(ALSO[id] || []).map(([a, t]) => { const eat = /Cafe|Tea|Snack|Breakfast|Sweets/.test(t); return { art: a, title: t, sub: eat ? 'See places to eat' : 'Also here', go: eat ? () => openPlace(d.k, j, 'food') : open }; })];
 }
 
 let decks = []; // one per place, as { at, cards, n }
-function openDay(k, from) {
+// The day's card on the left, its map in the middle. The panel on the right holds the plan, or the stop that was opened.
+function openDay(k, from, j = -1, kind = null) {
   const D = dayPlan(snap()), i = D.findIndex(d => d.k === k), d = D[i];
-  if (!d) return render();
-  Object.assign(X, { day: k, j: -1, kind: null }); view = 'day';
+  if (!d || j >= d.stops.length) return render();
+  const stay = $('.dv') && X.day === k, front = stay ? decks.map(x => [x.id, x.n]) : [], was = stay && X.j === j && $('.pl-main, .side'), scroll = was ? was.scrollTop : 0;
+  if (X.j !== j || X.day !== k) down.clear();
+  Object.assign(X, { day: k, j, kind }); view = j < 0 ? 'day' : 'place'; save();
   // A day that starts and ends at the same station has one stack there, not two.
   decks = [];
-  d.stops.forEach((s, j) => {
-    const id = placeOf(s[0]), same = decks.find(x => x.id === id && Math.hypot(x.at[0] - s[2][0], x.at[1] - s[2][1]) < 60), cards = deckOf(d, j);
-    if (same) same.cards.splice(1, 0, cards[0]); else decks.push({ id, at: s[2], cards, n: 0 });
+  d.stops.forEach((s, n) => {
+    const id = placeOf(s[0]), same = decks.find(x => x.id === id && Math.hypot(x.at[0] - s[2][0], x.at[1] - s[2][1]) < 60), cards = deckOf(d, n);
+    if (same) { same.cards.splice(1, 0, cards[0]); same.stops.push(n); } else decks.push({ id, at: s[2], cards, stops: [n], n: 0 });
   });
-  show(`<div class="place dv"><section class="map dv-map" aria-label="Map of day ${i + 1}">${canvasHTML(D, [])}
-      <svg class="dv-lines" aria-hidden="true"></svg><div class="decks">${decks.map((x, n) => `<div class="deck" data-n="${n}" style="--c:var(--${k})"></div>`).join('')}</div></section>
-    <aside class="dv-side" aria-label="Day ${i + 1}"><button class="link dv-all">Show all days</button>${dayHTML(d, i)}
-      ${D.length > 1 ? `<div class="dv-more" role="group" aria-label="Other days">${D.map((o, n) => n === i ? '' : `<button data-go-day="${o.k}" style="--c:var(--${o.k})"><b>Day ${n + 1}: ${o.name}</b><span>${o.date}</span>${CHEV}</button>`).join('')}</div>` : ''}</aside></div>`);
+  front.forEach(([id, n]) => { const x = decks.find(o => o.id === id); if (x && n < x.cards.length) x.n = n; });
+  show(`<div class="place dv"><aside class="dv-side" aria-label="Day ${i + 1}"><button class="link dv-all">Show all days</button>${dayHTML(d, i, j)}
+      ${D.length > 1 ? `<div class="dv-more" role="group" aria-label="Other days">${D.map((o, n) => n === i ? '' : `<button data-go-day="${o.k}" style="--c:var(--${o.k})"><b>Day ${n + 1}: ${o.name}</b><span>${o.date}</span>${CHEV}</button>`).join('')}</div>` : ''}</aside>
+    <section class="map dv-map ${X.sat ? 'sat' : ''}" aria-label="Map of day ${i + 1}">${canvasHTML(D, [])}
+      <svg class="dv-lines" aria-hidden="true"></svg><div class="decks">${decks.map((x, n) => `<div class="deck ${x.stops.includes(j) ? 'now' : ''}" data-n="${n}" style="--c:var(--${k})"></div>`).join('')}</div></section>
+    ${j < 0 ? sideHTML() : placeHTML(d, j)}</div>`);
   $$('.dv-map [data-d]').forEach(e => e.classList.toggle(e.matches('.pin') ? 'gone' : 'dim', e.dataset.d !== k));
-  decks.forEach((x, n) => paintDeck(n)); fitDay(); wireDays();
+  decks.forEach((x, n) => paintDeck(n)); fitDay();
+  if (j < 0) wireSide(); else { wireDays(); wirePlace(d, j); }
   $('.dv-all').onclick = () => { render(); focusOn(`.day[data-day=${k}] .day-h`); };
   $$('[data-go-day]').forEach(b => b.onclick = () => openDay(b.dataset.goDay, b.getBoundingClientRect()));
-  focusOn('.dv-side .day-h'); slide(from);
+  $('.pl-main, .side').scrollTop = scroll;
+  if (!stay) { focusOn('.dv-side .day-h'); slide(from); }
 }
 function paintDeck(n) {
   const x = decks[n], c = x.cards[x.n], many = x.cards.length, box = $(`.deck[data-n="${n}"]`);
   box.dataset.behind = Math.min(2, many - 1);
   box.innerHTML = `<div class="dk"><button class="dk-go">${c.photo ? '<img class="art photo" src="assets/cafe.jpg" alt="">' : art(c.art)}<b>${c.title}</b><span>${c.sub}</span></button>
     ${many > 1 ? `<button class="dk-next" aria-label="Show the next option at ${placeName(x.id)}. Now showing ${x.n + 1} of ${many}"><span>${x.n + 1} of ${many}</span>${CHEV}</button>` : ''}</div>`;
-  $('.dk-go', box).onclick = () => { c.go(); if (view === 'place') $('.pl-main h1').focus({ preventScroll: true }); };
+  // The open stop's front card closes it again.
+  $('.dk-go', box).onclick = () => { if (x.stops.includes(X.j) && !x.n && X.kind !== 'food') return openDay(X.day); c.go(); if (view === 'place') showPanel(); };
   if (many > 1) $('.dk-next', box).onclick = () => {
     x.n = (x.n + 1) % many; paintDeck(n); $('.dk-next', box).focus({ preventScroll: true });
     if (!calm()) $('.dk', box).animate([{ transform: 'translate(12px,12px)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
   };
 }
+// In narrow windows the panel sits below the map, so it scrolls into view.
+function showPanel() { focusOn('.pl-main h1'); if (!matchMedia('(min-width:1101px)').matches) reveal($('.pl-main')); }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-// The day's card travels from where it was clicked to the right pane, then the stacks appear one by one.
+// The day's card travels from where it was clicked to the left column, then the stacks appear one by one.
 function slide(from) {
   if (calm()) return;
   const side = $('.dv-side'), card = $('.day', side), to = card.getBoundingClientRect();

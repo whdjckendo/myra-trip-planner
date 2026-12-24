@@ -80,7 +80,7 @@ function updateTrip() {
   const note = f.other ? cantPlan(f.other) : keys.length || f.from ? 'Updated from your search.' : TRIP_SAID[f.oneWay];
   say(note);
   if (!built) return chat();
-  adapt(keys); P.say = `${note} ${P.say}`.trim(); render();
+  adapt(keys); P.say = `${note} ${P.say}`.trim(); redraw();
 }
 // Closing Myra fills the card with what she was told.
 function syncCard() {

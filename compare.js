@@ -3,14 +3,14 @@
    Each pop-up is this same page in a frame, so both trips stay fully usable. PANE is 1 or 2 inside a frame. */
 
 // Everything needed to carry on with a trip in another window.
-function tripState() { return structuredClone({ view, A, log, current, built, extra, focusItem, lastLean, P, S, X, V, T, trail, down: [...down] }); }
+function tripState() { return structuredClone({ view, A, log, current, built, extra, focusItem, lastLean, P, S, X, V, trail, down: [...down] }); }
 function carryOn(s) {
   s = structuredClone(s);
-  ({ A, log, current, built, extra, focusItem, lastLean, T } = s);
+  ({ A, log, current, built, extra, focusItem, lastLean } = s);
   Object.assign(P, s.P); Object.assign(S, s.S); Object.assign(X, s.X); Object.assign(V, s.V);
   down.clear(); s.down.forEach(x => down.add(x));
   here = null; trail = s.trail; view = s.view;
-  const go = { chat: () => chat(current), gate: () => { S.gated = false; itinerary(); }, working, plan: render, day: () => openDay(X.day), place: () => openPlace(X.day, X.j, X.kind), review, finish: booked };
+  const go = { chat: () => chat(current), gate: () => { S.gated = false; itinerary(); }, working, plan: render, day: () => openDay(X.day), place: () => openPlace(X.day, X.j, X.kind, X.more), review, finish: booked };
   go[s.view] ? go[s.view]() : start(A.place);
 }
 
@@ -60,6 +60,6 @@ function openPane(s) {
 }
 if (PANE) {
   dlg.addEventListener('cancel', e => e.preventDefault());
-  // However this trip is closed, the other one returns to the centre. Opening a service page also closes the pop-up, but only for a while.
-  dlg.addEventListener('close', () => { if (!shown) parent.keepOther(PANE); });
+  // However this trip is closed, the other one returns to the centre.
+  dlg.addEventListener('close', () => parent.keepOther(PANE));
 } else $('#restart').onclick = comparePair;
