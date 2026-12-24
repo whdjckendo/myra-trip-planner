@@ -46,10 +46,6 @@ const CITIES = [
 const ARROW = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M15 6l6 6-6 6"/></svg>';
 
 document.addEventListener('click', e => { if (e.target.closest('[data-inert]')) toast('This part isn’t in the prototype. Try planning a trip with Myra.'); });
-$$('[data-trip]').forEach(b => b.onclick = () => {
-  $$('[data-trip]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('.fields').classList.toggle('one-way', b.dataset.trip === 'one');
-});
 $('#openMyra').onclick = () => openMyra();
 $('#toBtn').onclick = openDrop;
 function openDrop() {
@@ -61,23 +57,22 @@ function closeDrop() { drop.hidden = true; toField.classList.remove('open'); $('
 document.addEventListener('pointerdown', e => { if (!drop.hidden && !toField.contains(e.target)) closeDrop(); });
 drop.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrop(); $('#toBtn').focus(); } });
 destInput.addEventListener('input', results);
-destInput.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('#destResults button'); if (b) b.click(); } });
+destInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#destResults .city'); if (b) b.click(); } });
 
 function results() {
   const q = destInput.value.trim().toLowerCase(), box = $('#destResults');
   const cityRow = c => `<button class="city" data-city="${c[0]}"><span><b>${c[0]}</b>${c[1]}</span><strong>${c[2]}</strong></button>`;
   const rishi = q.length > 1 && 'rishikesh'.startsWith(q);
   if (rishi) {
-    box.innerHTML = `<button class="sug"><img src="assets/myra.svg" alt="" width="58" height="64"><span><b>Plan the whole trip with Myra</b>Travel, stay and activities, within your budget</span>${ARROW}</button>
+    box.innerHTML = `${cityRow(CITIES[0])}<button class="sug"><img src="assets/myra.svg" alt="" width="58" height="64"><span><b>Plan the whole trip with Myra</b>Travel, stay and activities, within your budget</span>${ARROW}</button>
       <p class="air-note">Rishikesh has no airport. Fly to one nearby:</p>
       <button class="city" data-city="Dehradun"><span><b>Dehradun</b>Jolly Grant Airport, closest to Rishikesh</span><strong>DED</strong></button>`;
-    $('.sug', box).onclick = () => { setCity(CITIES[0]); openMyra('Rishikesh'); };
+    $('.sug', box).onclick = () => { setCity(CITIES[0]); openMyra(); };
   } else {
     const m = CITIES.filter(c => c[0].toLowerCase().includes(q));
     box.innerHTML = m.length ? m.map(cityRow).join('') : '<p class="air-note" style="padding-bottom:16px">No match in this prototype. Try Rishikesh.</p>';
   }
   $$('[data-city]', box).forEach(b => b.onclick = () => {
-    if (b.dataset.city === 'Rishikesh') { destInput.value = 'Rishikesh'; results(); destInput.focus(); return; }
     setCity(CITIES.find(c => c[0] === b.dataset.city)); $('#toBtn').focus();
   });
 }
@@ -103,11 +98,11 @@ const PLACES = [['Rishikesh', 'Mountains and river, 5 hours by train and cab', '
 // `when` hides follow-ups that don't apply. `extra` questions come after the main ones.
 const QS = {
   place: { q: 'Where are you going?', pic: 'map', o: [['Rishikesh', 'Rishikesh']] },
+  days: { q: 'How many days do you have?', pic: 'calendar', o: [[1, 'Single day'], [3, 'Weekend'], [4, 'Christmas, 24 to 27 Dec'], ['pick', 'Choose days on calendar']] },
   who: { q: 'Are you going solo or in a group?', art: ['solo', 'group'], o: [['solo', 'Solo'], ['group', 'In a group']] },
   size: { q: 'How many of you are going?', pic: 'group', when: isGroup, o: [['2 to 5', '2 to 5'], ['5 to 10', '5 to 10'], ['more than 10', 'More than 10']] },
   type: { q: 'Who are you going with?', pic: 'suitcase', when: isGroup, o: [['friends', 'Friends'], ['family', 'Family'], ['colleagues', 'Colleagues']] },
   budget: { q: 'What is your budget?', pic: 'budget', note: () => isGroup() ? 'Per person, for the whole trip.' : 'For the whole trip.', o: [[{ max: 10000 }, 'Under ₹10,000'], [{ max: 20000 }, '₹10,000 to ₹20,000'], [{ max: null }, 'Over ₹20,000']] },
-  days: { q: 'How many days do you have?', pic: 'calendar', o: [[1, 'Single day'], [3, 'Weekend'], [4, 'Christmas, 24 to 27 Dec'], ['pick', 'Choose days on calendar']] },
   motive: { q: 'What is your motivation to travel?', slider: true, o: [] }, // 0 is all rest, 100 is all exploration
   stay: { q: 'What kind of stay do you like?', art: ['guest', 'cottage', 'hostel'], extra: true, when: () => days() > 1, o: [['guest', 'Women-safe with a hill view'], ['cottage', 'A private place'], ['hostel', 'A hostel, to save money']] },
   travel: { q: 'What matters most when getting there?', art: ['bus', 'flight', 'cab', 'train'], extra: true, o: [['bus', 'Lowest price'], ['flight', 'Shortest time'], ['cab', 'Door to door'], ['train', 'A balance of price and time']] }
@@ -123,7 +118,13 @@ function leanNote(v) {
 }
 let lastLean = 50;
 const applies = k => !QS[k].when || QS[k].when();
-const left = ex => Object.keys(QS).filter(k => !!QS[k].extra === ex && applies(k) && A[k] === undefined);
+// An exact number of travellers comes from the search card. Myra then goes straight to the budget, and who they are can wait.
+const isExtra = k => !!QS[k].extra || k === 'type' && /^\d+$/.test(A.size);
+// The first day is known but not how long the stay is.
+const openEnded = k => k === 'days' && !!A.from && !A.days;
+const LENGTHS = [1, 2, 3, 4, 5].map(n => [n, n === 1 ? '1 day' : `${n} days`]);
+const optsOf = k => openEnded(k) ? [...LENGTHS, QS.days.o[3]] : QS[k].o;
+const left = ex => Object.keys(QS).filter(k => isExtra(k) === ex && applies(k) && A[k] === undefined);
 const nextQ = () => left(false)[0] || (extra ? left(true)[0] : null) || null;
 const labelOf = (k, v) => { if (k === 'motive') return LEAN[lean(v)]; if (k === 'days' && A.from) return dateRange(v); const o = QS[k].o.find(x => JSON.stringify(x[0]) === JSON.stringify(v)); return o ? o[1] : k === 'days' ? `${v} days` : k === 'budget' ? (v.max === null ? 'No upper limit' : `Up to ${rs(v.max)}`) : String(v); };
 
@@ -202,7 +203,7 @@ function goBack() {
 $('#goBack').onclick = goBack;
 // How far the traveller is through the whole trip, from the first question to booking.
 function progress(extraPart = 0) {
-  const asked = Object.keys(QS).filter(k => !QS[k].extra && applies(k)).length;
+  const asked = Object.keys(QS).filter(k => !isExtra(k) && applies(k)).length;
   const v = Math.round({ start: 4, chat: built ? 78 : 8 + 50 * (1 - left(false).length / asked), gate: 62, working: 64 + extraPart * 14, plan: 80, day: 82, place: 84, review: 92, finish: 100 }[view]);
   $('#progress').setAttribute('aria-valuenow', v); view === 'finish' ? swoosh() : flyTo(v);
 }
@@ -271,10 +272,9 @@ function flyTo(v) {
 }
 new ResizeObserver(() => { if (dlg.open) paintPlane(); }).observe(dlg);
 // Closing keeps the conversation, so people can pick up where they stopped.
-function openMyra(place) {
+function openMyra() {
   if (!dlg.open) { dlg.showModal(); paintPlane(); fitMap(); }
-  if (view && view !== 'start') { if (place && !A.place) { A.place = place; me(place, 'place'); say('Rishikesh it is.'); chat(); } return; }
-  start(place);
+  view && view !== 'start' ? updateTrip() : beginTrip();
 }
 $('#closeMyra').onclick = () => dlg.close();
 // Full screen: the pop-up fills the window. In a comparison, that trip takes the whole space.
@@ -340,9 +340,12 @@ const TASKS = [['train', 'Compare transport prices', 'Flights, trains, buses and
   ['balloon', 'Plan activities', 'Day by day, at your pace', 'activity'], ['budget', 'Stay within budget', 'Set a limit for the whole trip', 'budget']];
 let focusItem = null;
 
-function start(place) {
+function resetTrip(place) {
   lastLean = 50; A = place ? { place } : {}; A.oneWay = $('[data-trip=one]').getAttribute('aria-pressed') === 'true'; log = []; current = null; built = false; extra = false; focusItem = null; P.c = {}; P.adds = {}; view = 'start';
   S.text = ''; S.photo = null; S.gated = false; down.clear();
+}
+function start(place) {
+  resetTrip(place);
   const last = loadLast();
   show(`<div class="step"><div class="hero-row"><div><h1>${place ? `Plan your ${place} trip with Myra` : 'Where are you going?'}</h1><p class="lead">${place ? 'Answer a few quick questions, or describe the whole trip in your own words.' : 'Pick a place, or describe the whole trip in your own words.'}</p>
     <div class="chips first">${place ? '<button class="chip main" data-go="ask">Answer quick questions</button>' : '<button class="chip main" data-go="Rishikesh">Rishikesh</button><button class="chip" data-go="suggest">Suggest places</button>'}
@@ -388,7 +391,7 @@ function take(f) { if (f.who === 'solo') { delete A.size; delete A.type; } Objec
 function assumes() {
   const a = [];
   if (!A.who) a.push('you’re going solo');
-  if (!A.days) a.push('it’s this weekend');
+  if (!A.days) a.push(A.from ? 'you’re staying 3 days' : 'it’s this weekend');
   if (!A.budget) a.push(`your budget is ${rs(DEFAULT_LIMIT)}`);
   return a.length ? `I’ll assume ${a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]}.` : '';
 }
@@ -423,10 +426,10 @@ function wireSlider() {
   $('.lean-now .btn', box).onclick = () => answer('motive', +r.value);
 }
 const optionsHTML = k => k === 'motive' ? sliderHTML()
-  : `${QS[k].pic ? art(QS[k].pic, 'pic') : ''}<h2 tabindex="-1">${QS[k].q}</h2>${QS[k].note ? `<p>${QS[k].note()}</p>` : ''}${k === 'days' ? `<div class="trip-type" role="group" aria-label="Trip type"><button aria-pressed="${!A.oneWay}" data-way="">Round trip</button><button aria-pressed="${!!A.oneWay}" data-way="1">One way</button></div>` : ''}<div class="chips ${QS[k].art ? 'pics' : ''}">${QS[k].o.map((o, i) => o[0] === 'pick' ? `<button class="chip" id="pickDates" aria-expanded="false">${o[1]}<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : `<button class="chip" data-k="${k}" data-o="${i}">${QS[k].art ? bags(QS[k].art[i]) : ''}<span>${o[1]}</span></button>`).join('')}${k === 'place' && !log.some(e => e.places) ? '<button class="chip" id="suggest">Suggest places</button>' : ''}</div>`;
+  : `${QS[k].pic ? art(QS[k].pic, 'pic') : ''}<h2 tabindex="-1">${openEnded(k) ? 'How many days will you stay?' : QS[k].q}</h2>${QS[k].note ? `<p>${QS[k].note()}</p>` : ''}${k === 'days' ? `<div class="trip-type" role="group" aria-label="Trip type"><button aria-pressed="${!A.oneWay}" data-way="">Round trip</button><button aria-pressed="${!!A.oneWay}" data-way="1">One way</button></div>` : ''}<div class="chips ${QS[k].art ? 'pics' : ''}">${optsOf(k).map((o, i) => o[0] === 'pick' ? `<button class="chip" id="pickDates" aria-expanded="false">${o[1]}<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : `<button class="chip" data-k="${k}" data-o="${i}">${QS[k].art ? bags(QS[k].art[i]) : ''}<span>${o[1]}</span></button>`).join('')}${k === 'place' && !log.some(e => e.places) ? '<button class="chip" id="suggest">Suggest places</button>' : ''}</div>`;
 function wireOptions() {
   wireSlider();
-  $$('[data-k]').forEach(b => b.onclick = () => answer(b.dataset.k, QS[b.dataset.k].o[b.dataset.o][0]));
+  $$('[data-k]').forEach(b => b.onclick = () => answer(b.dataset.k, optsOf(b.dataset.k)[b.dataset.o][0], openEnded(b.dataset.k) ? A.from : null));
   const d = $('#pickDates'); if (d) wireCalendar(d);
   $$('[data-way]').forEach(b => b.onclick = () => setWay(!!b.dataset.way));
   const s = $('#suggest'); if (s) s.onclick = () => { me('Suggest places'); suggest(); };
@@ -441,7 +444,7 @@ function chat(ask, typed) {
     : `<div class="reply"><img src="assets/myra.svg" alt="Myra" width="36" height="40"><p>${esc(e.text)}</p></div>`;
   show(`<div class="chat"><div class="thread">${log.map(line).join('')}
     <section class="turn" aria-label="Myra’s question">${done ? `<h2 tabindex="-1">${bonus ? 'I have what I need. What next?' : 'That’s everything I need.'}</h2>`
-      : `${A.place ? `<p class="count">${QS[current].extra ? 'Extra detail' : `${more} ${more === 1 ? 'question' : 'questions'} left`}</p>` : ''}${optionsHTML(current)}`}
+      : `${A.place ? `<p class="count">${isExtra(current) ? 'Extra detail' : `${more} ${more === 1 ? 'question' : 'questions'} left`}</p>` : ''}${optionsHTML(current)}`}
     ${A.place ? `<div class="fork"><p>${done ? '' : assumes() || 'I can plan with what I have.'}</p>${done && bonus ? '<button class="btn quiet" id="askMore">Ask me more questions</button>' : ''}<button class="link" id="showPlan">Show complete itinerary</button></div>` : ''}</section></div>
     <div class="composer">${promptBox(done ? 'Add anything else' : 'Or type your answer', 'Send')}</div></div>`);
   wireOptions(); wirePrompt(typedReply, '', typed);
